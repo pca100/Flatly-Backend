@@ -1,0 +1,16 @@
+package com.ProjV.domain
+
+import com.ProjV.data.Role
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+
+@Serializable
+data class UsuariosDTO(
+    val id: Int,
+    val role: Role,
+    val name: String,
+    val email: String,
+    val password_hash: String,
+    @Serializable(with = LocalDateSerializer::class) // Indicamos el traductor
+    val created_at: LocalDate
+)
