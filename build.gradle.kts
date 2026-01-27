@@ -47,4 +47,6 @@ dependencies {
 
     implementation("io.ktor:ktor-server-auth-jvm:${ktor_version}")
     implementation("io.ktor:ktor-server-sessions-jvm:${ktor_version}")
+    //Hashing dependeces
+    implementation("org.mindrot:jbcrypt:0.4")
 }

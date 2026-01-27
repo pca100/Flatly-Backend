@@ -1,8 +1,11 @@
 package com.ProjV.services
 
 import com.ProjV.data.UsuariosDAO
+import com.ProjV.domain.LoginRequest
 import com.ProjV.domain.UsuariosDTO
 import kotlin.collections.any
+import com.ProjV.security.PasswordManager
+
 
 /**
  * Capa de Servicio: Aquí reside la lógica de negocio.
@@ -10,6 +13,17 @@ import kotlin.collections.any
  */
 object UsuariosService {
 
+    //inicio de sesion
+    fun login(loginReq: LoginRequest): UsuariosDTO? {
+        // 1. Buscamos al usuario solo por email usando el DAO
+        val usuario = UsuariosDAO.seleccionarPorEmail(loginReq.mail)
+            ?: return null // Si no existe el mail, fuera
+
+        // 2. Usamos el PasswordManager para comparar la pass plana con el hash de la DB
+        val esValida = PasswordManager.verify(loginReq.password, usuario.password_hash)
+
+        return if (esValida) usuario else null
+    }
     /**
      * Obtiene todos los usuarios. Podría aplicar filtros o lógica adicional.
      */
@@ -20,7 +34,7 @@ object UsuariosService {
     /**
      * Busca un usuario por ID.
      */
-    fun buscarPorId(id: Int): UsuariosDTO? {
+    fun buscarPorId(id: Long): UsuariosDTO? {
         return UsuariosDAO.seleccionarPorId(id)
     }
 
@@ -28,7 +42,7 @@ object UsuariosService {
      * Lógica para crear un usuario.
      * Aquí podríamos verificar si el email ya existe antes de insertar.
      */
-    fun registrarUsuario(usuario: UsuariosDTO): Int {
+    fun registrarUsuario(usuario: UsuariosDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si el email ya está en la lista
         val existe = UsuariosDAO.seleccionarTodos().any { it.email == usuario.email }
         if (existe) return -1
@@ -48,14 +62,14 @@ object UsuariosService {
     /**
      * Actualiza un usuario existente.
      */
-    fun actualizarUsuario(id: Int, usuario: UsuariosDTO): Int {
+    fun actualizarUsuario(id: Long, usuario: UsuariosDTO): Int {
         return UsuariosDAO.actualizar(id, usuario)
     }
 
     /**
      * Elimina un usuario.
      */
-    fun borrarUsuario(id: Int): Int {
+    fun borrarUsuario(id: Long): Int {
         return UsuariosDAO.eliminar(id)
     }
 }

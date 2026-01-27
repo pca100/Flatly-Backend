@@ -10,7 +10,6 @@ import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.UsuariosDTO
-import kotlin.text.toIntOrNull
 
 fun Route.usuarioRouting() {
 
@@ -27,7 +26,7 @@ fun Route.usuarioRouting() {
 
         // 2. GET/{id}: Obtener uno específico (Lectura)
         get("{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
+            val id = call.parameters["id"]?.toLongOrNull()
                 ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
 
             val usuario = service.buscarPorId(id)
@@ -56,7 +55,7 @@ fun Route.usuarioRouting() {
 
         // 4. PUT/{id}: Actualizar (Modificación)
         put("{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
+            val id = call.parameters["id"]?.toLongOrNull()
                 ?: return@put call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
 
             val usuarioActualizado = call.receive<UsuariosDTO>()
@@ -71,7 +70,7 @@ fun Route.usuarioRouting() {
 
         // 5. DELETE/{id}: Borrar (Eliminación)
         delete("{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()
+            val id = call.parameters["id"]?.toLongOrNull()
                 ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
 
             val eliminado = service.borrarUsuario(id)
@@ -89,17 +88,22 @@ fun Route.usuarioRouting() {
         // Bloque de Autenticación (Login/Logout)
         route("/auth") {
             post("/login") {
+                val loginReq = call.receive<LoginRequest>()
 
-                // Recibimos solo Mail y Password usando el DTO específico
-                val login = call.receive<LoginRequest>()
-                val usuario = service.buscarPorEmail(login.mail, login.password)
+                // Llamamos a la lógica de login del servicio
+                val usuario = service.login(loginReq)
 
                 if (usuario != null) {
                     call.sessions.set(UserSession(email = usuario.email))
-                    call.respondText("Login exitoso. Bienvenido, ${Usuarios.nombre}")
+                    call.respond(HttpStatusCode.OK, "Login exitoso. Bienvenido ${usuario.name}")
                 } else {
                     call.respond(HttpStatusCode.Unauthorized, "Credenciales incorrectas")
                 }
+            }
+
+            get("/logout") {
+                call.sessions.clear<UserSession>()
+                call.respondText("Sesión cerrada correctamente.")
             }
 
             get("/logout") {

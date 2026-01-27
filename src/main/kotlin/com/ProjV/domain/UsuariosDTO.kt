@@ -6,7 +6,7 @@ import java.time.LocalDate
 
 @Serializable
 data class UsuariosDTO(
-    val id: Int,
+    val id: Long,
     val role: Role,
     val name: String,
     val email: String,

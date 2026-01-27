@@ -1,7 +1,9 @@
 package com.ProjV.data
 
 import com.ProjV.domain.UsuariosDTO
+import com.ProjV.security.PasswordManager
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
@@ -16,24 +18,24 @@ object UsuariosDAO {
         name = this[Usuarios.nombre],
         email = this[Usuarios.email],
         password_hash = this[Usuarios.password],
-        created_at = this[Usuarios.created_at],
+        created_at = this[Usuarios.createdUserAt],
     )
 
     fun insertar(u: UsuariosDTO) = transaction {
         Usuarios.insert {
             it[nombre] = u.name
             it[email] = u.email
-            it[password] = u.password_hash
-            it[created_at] = u.created_at
+            it[password] = PasswordManager.hash(u.password_hash)
+            it[createdUserAt] = u.created_at
         } get Usuarios.id
     }
 
-    fun actualizar(id: Int, u: UsuariosDTO) = transaction {
+    fun actualizar(id: Long, u: UsuariosDTO) = transaction {
         Usuarios.update({ Usuarios.id eq id }) {
             it[nombre] = u.name
             it[email] = u.email
-            it[password] = u.password_hash
-            it[created_at] = u.created_at
+            it[password] = PasswordManager.hash(u.password_hash)
+            it[createdUserAt] = u.created_at
         }
     }
 
@@ -41,7 +43,7 @@ object UsuariosDAO {
         Usuarios.selectAll().map { it.tousersDTO() }
     }
 
-    fun seleccionarPorId(id: Int) = transaction {
+    fun seleccionarPorId(id: Long) = transaction {
         Usuarios.selectAll().where { Usuarios.id eq id }
             .map { it.tousersDTO() }
             .singleOrNull()
@@ -53,7 +55,7 @@ object UsuariosDAO {
             .singleOrNull()
     }
 
-    fun eliminar(id: Int) = transaction {
+    fun eliminar(id: Long) = transaction {
         Usuarios.deleteWhere { Usuarios.id eq id }
     }
 }
