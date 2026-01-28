@@ -31,9 +31,8 @@ object ConexionDB {
             println("Error al conectar con la base de datos: ${e.message}")
         }
         transaction(db) {
-            // Crea la tabla 'Usuarios' (y cualquier otra tabla que definamos e importemos)
-            SchemaUtils.create(Usuarios)
-            println("Esquema de la tabla 'Usuarios' verificado/creado.")
+            SchemaUtils.create(Usuarios, Propiedades, Tags)
+            println("Esquemas verificados/creados correctamente.")
         }
     }
 }

@@ -16,7 +16,7 @@ object UsuariosService {
     //inicio de sesion
     fun login(loginReq: LoginRequest): UsuariosDTO? {
         // 1. Buscamos al usuario solo por email usando el DAO
-        val usuario = UsuariosDAO.seleccionarPorEmail(loginReq.mail)
+        val usuario = UsuariosDAO.seleccionarPorEmail(loginReq.email)
             ?: return null // Si no existe el mail, fuera
 
         // 2. Usamos el PasswordManager para comparar la pass plana con el hash de la DB

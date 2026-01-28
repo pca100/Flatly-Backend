@@ -2,7 +2,7 @@ package com.ProjV.domain
 
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.sql.javatime.Date
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Serializable
 data class PropiedadesDTO(
@@ -15,5 +15,6 @@ data class PropiedadesDTO(
     val zone: String,
     val rooms: Int,
     val expensesIncluded: Boolean,
-    val propertiesCreatedAt: String,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val propertiesCreatedAt: LocalDateTime,
 )

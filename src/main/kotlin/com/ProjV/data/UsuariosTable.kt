@@ -1,7 +1,8 @@
 package com.ProjV.data
 
 import org.jetbrains.exposed.sql.Table
-import org.jetbrains.exposed.sql.javatime.date
+import org.jetbrains.exposed.sql.javatime.datetime
+import java.time.LocalDateTime
 
 object Usuarios : Table("users") {
     val id = long("id").autoIncrement()
@@ -9,7 +10,7 @@ object Usuarios : Table("users") {
     val nombre = varchar("name", 120)
     val email = varchar("email", 180).uniqueIndex()
     val password = varchar("password_hash", 255)
-    val createdUserAt = date("created_at")
+    val createdUserAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 
     override val primaryKey = PrimaryKey(id)
 }

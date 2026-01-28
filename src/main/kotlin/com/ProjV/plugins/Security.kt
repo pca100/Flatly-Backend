@@ -10,7 +10,7 @@ fun Application.configureSecurity() {
     install(Sessions) {
         cookie<UserSession>("USER_SESSION") {
             cookie.path = "/"
-            cookie.maxAgeInSeconds = 3600 // La sesión expira en 1 hora
+            cookie.maxAgeInSeconds = 86400  // 24 horas
         }
     }
 

@@ -28,7 +28,7 @@ object TagsService {
      * Lógica para crear un tag.
      * Aquí podríamos verificar si la id ya existe antes de insertar.
      */
-    fun registrartag(tag: TagsDTO): Long {
+    fun registrarTag(tag: TagsDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si la id ya está en la lista
         val existe = TagsDAO.seleccionarTodasTags().any { it.id == tag.id }
         if (existe) return -1
