@@ -14,12 +14,12 @@ object Propiedades : Table("properties") {
     val title = varchar("title", 150)
     val description = text("description").nullable()
 
-    val priceMonth = decimal("price_month", 10, 2)
+    val priceMonth = double("price_month")
 
     val city = varchar("city", 80)
     val zone = varchar("zone", 120)
 
-    val rooms = byte("rooms")  // o short si prefieres
+    val rooms = integer("rooms")  // o short si prefieres
     val expensesIncluded = bool("expenses_included")
     //esto sirve para que automaticamente se asigne la fecha actual al registro de created_at
     val propiertiesCreatedAt = datetime("created_at").clientDefault { LocalDateTime.now() }

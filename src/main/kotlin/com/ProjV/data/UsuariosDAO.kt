@@ -23,19 +23,19 @@ object UsuariosDAO {
 
     fun insertar(u: UsuariosDTO) = transaction {
         Usuarios.insert {
+            it[role] = u.role
             it[nombre] = u.name
             it[email] = u.email
             it[password] = PasswordManager.hash(u.password_hash)
-            it[createdUserAt] = u.created_at
         } get Usuarios.id
     }
 
     fun actualizar(id: Long, u: UsuariosDTO) = transaction {
         Usuarios.update({ Usuarios.id eq id }) {
+            it[role] = u.role
             it[nombre] = u.name
             it[email] = u.email
             it[password] = PasswordManager.hash(u.password_hash)
-            it[createdUserAt] = u.created_at
         }
     }
 

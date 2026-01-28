@@ -22,7 +22,7 @@ object PropiedadesDAO {
         zone = this[Propiedades.zone],
         rooms = this[Propiedades.rooms].toInt(),
         expensesIncluded = this[Propiedades.expensesIncluded],
-        propertiesCreatedAt = this[Propiedades.propiertiesCreatedAt].format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+        propertiesCreatedAt = this[Propiedades.propiertiesCreatedAt]
     )
 
     fun insertarPropiedad(p: PropiedadesDTO) = transaction {
@@ -35,7 +35,7 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
-        }
+        }get Propiedades.id
     }
 
     fun actualizar(id: Long, p: PropiedadesDTO) = transaction {

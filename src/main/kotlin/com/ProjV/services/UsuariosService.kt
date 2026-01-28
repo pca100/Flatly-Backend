@@ -43,20 +43,11 @@ object UsuariosService {
      * Aquí podríamos verificar si el email ya existe antes de insertar.
      */
     fun registrarUsuario(usuario: UsuariosDTO): Long {
-        // Ejemplo de regla de negocio: Comprobar si el email ya está en la lista
-        val existe = UsuariosDAO.seleccionarTodos().any { it.email == usuario.email }
+        // Verifica si el email ya existe
+        val existe = UsuariosDAO.seleccionarPorEmail(usuario.email) != null
         if (existe) return -1
 
         return UsuariosDAO.insertar(usuario)
-    }
-
-    /**
-     * Valida las credenciales de un usuario.
-     */
-    fun buscarPorEmail(email: String, pass: String): UsuariosDTO? {
-        val usuario = UsuariosDAO.seleccionarPorEmail(email)
-        // Comparamos el email y la contraseña antes de dar el OK
-        return if (usuario != null && usuario.password_hash == pass) usuario else null
     }
 
     /**
