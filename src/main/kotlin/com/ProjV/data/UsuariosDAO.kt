@@ -12,7 +12,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 object UsuariosDAO {
-    private fun ResultRow.tousersDTO() = UsuariosDTO(
+    private fun ResultRow.toUsuariosDTO() = UsuariosDTO(
         id = this[Usuarios.id],
         role = this[Usuarios.role],
         name = this[Usuarios.nombre],
@@ -40,18 +40,18 @@ object UsuariosDAO {
     }
 
     fun seleccionarTodos() = transaction {
-        Usuarios.selectAll().map { it.tousersDTO() }
+        Usuarios.selectAll().map { it.toUsuariosDTO() }
     }
 
     fun seleccionarPorId(id: Long) = transaction {
         Usuarios.selectAll().where { Usuarios.id eq id }
-            .map { it.tousersDTO() }
+            .map { it.toUsuariosDTO() }
             .singleOrNull()
     }
 
     fun seleccionarPorEmail(email: String): UsuariosDTO? = transaction {
         Usuarios.select { Usuarios.email eq email }
-            .map { it.tousersDTO() }
+            .map { it.toUsuariosDTO() }
             .singleOrNull()
     }
 
