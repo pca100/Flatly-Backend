@@ -2,10 +2,9 @@ package com.ProjV.data
 
 import com.ProjV.domain.FavoritoDTO
 import com.ProjV.domain.PropiedadesDTO
-import `import org`.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 object FavoritosDAO {
@@ -27,9 +26,7 @@ object FavoritosDAO {
 
     // Verificar si es favorito
     fun isFavorite(userId: Long, propertyId: Long): Boolean = transaction {
-        Favoritos.select {
-            (Favoritos.userId eq userId) and (Favoritos.propertyId eq propertyId)
-        }.count() > 0
+        Favoritos.selectAll().where { (Favoritos.userId eq userId) and (Favoritos.propertyId eq propertyId) }.count() > 0
     }
 
     // Obtener todos los favoritos de un usuario
@@ -41,7 +38,7 @@ object FavoritosDAO {
 
     // Obtener cuántos usuarios tienen esta propiedad en favoritos
     fun getFavoriteCount(propertyId: Long): Long = transaction {
-        Favoritos.select { Favoritos.propertyId eq propertyId }.count()
+        Favoritos.selectAll().where { Favoritos.propertyId eq propertyId }.count()
     }
 
 
