@@ -65,4 +65,17 @@ object HogaresService {
     }
 
      */
+
+    fun addMember(householdId: Long, userId: Long) {
+        HouseholdMembersDAO.addMember(householdId, userId)
+    }
+
+    fun removeMember(householdId: Long, userId: Long) {
+        HouseholdMembersDAO.removeMember(householdId, userId)
+    }
+
+    fun getMembers(householdId: Long) = HouseholdMembersDAO.getMembersByHousehold(householdId)
+
+    fun getUserHouseholds(userId: Long) = HouseholdMembersDAO.getHouseholdsByUser(userId)
+}
 }

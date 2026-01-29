@@ -15,13 +15,21 @@ object Facturas : Table("bills") {
     val createdBillsBy = long("created_by")
     val createdBillsAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 
+    val status = enumerationByName("status", 20, BillStatus::class)
+        .default(BillStatus.PENDING)
+
     override val primaryKey = PrimaryKey(id)
 }
 
 enum class Type {
     RENT,
     ELECTRICITY,
-    WATHER,
+    WATER,
     INTERNET,
     OTHER
+}
+enum class BillStatus {
+    PENDING,
+    PAID,
+    OVERDUE
 }

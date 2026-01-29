@@ -35,7 +35,7 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
-        }get Propiedades.id
+        } get Propiedades.id
     }
 
     fun actualizar(id: Long, p: PropiedadesDTO) = transaction {

@@ -6,10 +6,9 @@ import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
 
 object ConexionDB {
-    // Parámetros de conexión al servidor de base de datos
     private const val HOST = "localhost"
     private const val PORT = 3306
-    private const val DATABASE = "app_pisos_gastos" // Nombre de nuestra BD
+    private const val DATABASE = "app_pisos_gastos"
     private const val USER = "dam"
     private const val PASSWORD = "Dam2526"
 
@@ -18,9 +17,7 @@ object ConexionDB {
     lateinit var db: Database
 
     fun conectar() {
-
         try {
-            // Establece la conexión a través de Exposed
             db = Database.connect(
                 url = URL,
                 user = USER,
@@ -30,8 +27,25 @@ object ConexionDB {
         } catch (e: Exception) {
             println("Error al conectar con la base de datos: ${e.message}")
         }
+
         transaction(db) {
-            SchemaUtils.create(Usuarios, Propiedades, Tags)
+            SchemaUtils.create(
+                Usuarios,
+                Propiedades,
+                Tags,
+                Hogares,
+                Facturas
+            )
+
+            SchemaUtils.create(
+                PropertyTags,
+                Favoritos,
+                HouseholdMembers,
+                BillSplits
+            )
+
+            SchemaUtils.create(PropertyImages)
+
             println("Esquemas verificados/creados correctamente.")
         }
     }

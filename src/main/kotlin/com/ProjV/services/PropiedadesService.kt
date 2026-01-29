@@ -67,4 +67,42 @@ object PropiedadesService {
     }
 
      */
+
+    fun addTagToProperty(propertyId: Long, tagId: Long) {
+        PropertyTagsDAO.addTagToProperty(propertyId, tagId)
+    }
+
+    fun setPropertyTags(propertyId: Long, tagIds: List<Long>) {
+        PropertyTagsDAO.setPropertyTags(propertyId, tagIds)
+    }
+
+    fun getPropertiesWithTags(): List<PropiedadesDTO> {
+        val properties = PropiedadesDAO.seleccionarTodasPropiedades()
+        return properties.map { property ->
+            property.copy(tags = PropertyTagsDAO.getTagsByProperty(property.id))
+        }
+    }
+
+    fun buscarPropiedades(
+        city: String?,
+        minPrice: Double?,
+        maxPrice: Double?,
+        rooms: Int?,
+        tagIds: List<Long>?
+    ): List<PropiedadesDTO> {
+        // Implementar lógica de filtrado
+        // Puedes hacer esto con SQL nativo o Exposed DSL
+    }
+
+    fun addImage(propertyId: Long, url: String, isMain: Boolean = false): Long {
+        val image = PropertyImageDTO(
+            id = 0,
+            propertyId = propertyId,
+            url = url,
+            orderIndex = 0,
+            isMain = isMain,
+            createdAt = LocalDateTime.now()
+        )
+        return PropertyImagesDAO.addImage(image)
+    }
 }

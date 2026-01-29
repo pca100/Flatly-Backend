@@ -17,4 +17,16 @@ data class PropiedadesDTO(
     val expensesIncluded: Boolean,
     @Serializable(with = LocalDateTimeSerializer::class)
     val propertiesCreatedAt: LocalDateTime,
+
+    val latitude: Double?,
+    val longitude: Double?,
+    val address: String?,
+    val isAvailable: Boolean = true,
+    val bathrooms: Int = 1,
+    val squareMeters: Int?,
+    val isFurnished: Boolean = false,
+
+    // RELACIONES
+    val tags: List<TagsDTO>? = null,
+    val images: List<PropertyImageDTO>? = null
 )

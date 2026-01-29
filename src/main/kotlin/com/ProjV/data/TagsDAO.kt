@@ -19,7 +19,7 @@ object TagsDAO {
     fun insertarTag(t: TagsDTO) = transaction {
         Tags.insert {
             it[nombreTag] = t.name
-        }get Tags.id
+        } get Tags.id
     }
     
     fun actualizarTag(id: Long, t: TagsDTO) = transaction {

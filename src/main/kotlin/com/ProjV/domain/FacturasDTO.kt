@@ -3,6 +3,7 @@ package com.ProjV.domain
 import com.ProjV.data.Type
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
+import java.time.LocalDate
 
 @Serializable
 data class FacturasDTO(
@@ -13,8 +14,13 @@ data class FacturasDTO(
     val period_year: Int,//small int
     val period_month: Int,//tinyint
     @Serializable(with = LocalDateSerializer::class)
-    val due_date: LocalDateTime,
+    val due_date: LocalDate?,
     val created_by: Long,
     @Serializable(with = LocalDateTimeSerializer::class)
     val created_at: LocalDateTime,
+
+    val status: BillStatus = BillStatus.PENDING,
+
+    // RELACIÓN
+    val splits: List<BillSplitDTO>? = null
 )

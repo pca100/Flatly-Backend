@@ -12,6 +12,9 @@ object Usuarios : Table("users") {
     val password = varchar("password_hash", 255)
     val createdUserAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 
+    val phone = varchar("phone", 20).nullable()
+    val avatarUrl = varchar("avatar_url", 255).nullable()
+
     override val primaryKey = PrimaryKey(id)
 }
 enum class Role {

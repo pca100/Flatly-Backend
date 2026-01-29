@@ -11,6 +11,9 @@ data class UsuariosDTO(
     val name: String,
     val email: String,
     val password_hash: String,
-    @Serializable(with = LocalDateSerializer::class) // Indicamos el traductor
-    val created_at: LocalDateTime
+    @Serializable(with = LocalDateTimeSerializer::class) // Indicamos el traductor
+    val created_at: LocalDateTime,
+
+    val phone: String? = null,
+    val avatarUrl: String? = null
 )

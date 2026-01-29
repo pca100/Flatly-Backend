@@ -12,6 +12,6 @@ object Hogares : Table("households") {
     val property_id = long("property_id")
     val householdsCreatedAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 
-    override val primaryKey = PrimaryKey(Propiedades.id)
+    override val primaryKey = PrimaryKey(id)
 
 }
