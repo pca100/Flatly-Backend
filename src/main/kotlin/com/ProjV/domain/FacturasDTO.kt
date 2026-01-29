@@ -1,5 +1,6 @@
 package com.ProjV.domain
 
+import com.ProjV.data.BillStatus
 import com.ProjV.data.Type
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime

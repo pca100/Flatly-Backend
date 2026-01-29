@@ -2,7 +2,10 @@ package com.ProjV.data
 
 import com.ProjV.domain.UsuariosDTO
 import com.ProjV.security.PasswordManager
+import `import org`.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SqlExpressionBuilder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
@@ -50,7 +53,7 @@ object UsuariosDAO {
     }
 
     fun seleccionarPorEmail(email: String): UsuariosDTO? = transaction {
-        Usuarios.select { Usuarios.email eq email }
+        Usuarios.selectAll().where { Usuarios.email eq email }
             .map { it.toUsuariosDTO() }
             .singleOrNull()
     }
@@ -58,4 +61,6 @@ object UsuariosDAO {
     fun eliminar(id: Long) = transaction {
         Usuarios.deleteWhere { Usuarios.id eq id }
     }
+
+    fun resultRowToDTO(row: ResultRow) = row.toUsuariosDTO()
 }

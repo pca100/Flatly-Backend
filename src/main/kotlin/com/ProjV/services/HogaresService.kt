@@ -3,6 +3,7 @@ package com.ProjV.services
 import com.ProjV.data.HogaresDAO
 import com.ProjV.domain.HogaresDTO
 import kotlin.collections.any
+import com.ProjV.data.HouseholdMemberDAO
 
 /**
  * Capa de Servicio: Aquí reside la lógica de negocio.
@@ -67,15 +68,14 @@ object HogaresService {
      */
 
     fun addMember(householdId: Long, userId: Long) {
-        HouseholdMembersDAO.addMember(householdId, userId)
+        HouseholdMemberDAO.addMember(householdId, userId)
     }
 
     fun removeMember(householdId: Long, userId: Long) {
-        HouseholdMembersDAO.removeMember(householdId, userId)
+        HouseholdMemberDAO.removeMember(householdId, userId)
     }
 
-    fun getMembers(householdId: Long) = HouseholdMembersDAO.getMembersByHousehold(householdId)
+    fun getMembers(householdId: Long) = HouseholdMemberDAO.getMembersByHousehold(householdId)
 
-    fun getUserHouseholds(userId: Long) = HouseholdMembersDAO.getHouseholdsByUser(userId)
-}
+    fun getUserHouseholds(userId: Long) = HouseholdMemberDAO.getHouseholdsByUser(userId)
 }

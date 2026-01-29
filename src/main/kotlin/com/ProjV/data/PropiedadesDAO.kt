@@ -4,6 +4,7 @@ import com.ProjV.domain.PropiedadesDTO
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
@@ -22,7 +23,14 @@ object PropiedadesDAO {
         zone = this[Propiedades.zone],
         rooms = this[Propiedades.rooms].toInt(),
         expensesIncluded = this[Propiedades.expensesIncluded],
-        propertiesCreatedAt = this[Propiedades.propiertiesCreatedAt]
+        propertiesCreatedAt = this[Propiedades.propiertiesCreatedAt],
+        latitude = this[Propiedades.latitude]?.toDouble(),
+        longitude = this[Propiedades.longitude]?.toDouble(),
+        address = this[Propiedades.address],
+        isAvailable = this[Propiedades.isAvailable],
+        bathrooms = this[Propiedades.bathrooms],
+        squareMeters = this[Propiedades.squareMeters],
+        isFurnished = this[Propiedades.isFurnished],
     )
 
     fun insertarPropiedad(p: PropiedadesDTO) = transaction {
@@ -35,6 +43,13 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
+            it[latitude] = p.latitude
+            it[longitude] = p.longitude
+            it[address] = p.address
+            it[isAvailable] = p.isAvailable
+            it[bathrooms] = p.bathrooms
+            it[squareMeters] = p.squareMeters
+            it[isFurnished] = p.isFurnished
         } get Propiedades.id
     }
 
@@ -48,6 +63,13 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
+            it[latitude] = p.latitude
+            it[longitude] = p.longitude
+            it[address] = p.address
+            it[isAvailable] = p.isAvailable
+            it[bathrooms] = p.bathrooms
+            it[squareMeters] = p.squareMeters
+            it[isFurnished] = p.isFurnished
         }
     }
 
@@ -68,5 +90,15 @@ object PropiedadesDAO {
 
     fun eliminarPropiedad(id: Long) = transaction {
         Propiedades.deleteWhere { Propiedades.id eq id }
+    }
+
+    fun resultRowToDTO(row: ResultRow) = row.toPropiedadesDTO()
+
+    fun seleccionarPorLatitude(lat: Double, lon: Double): PropiedadesDTO? = transaction {
+        Propiedades.selectAll().where {
+            (Propiedades.latitude eq lat) and (Propiedades.longitude eq lon)
+        }
+            .map { it.toPropiedadesDTO() }
+            .singleOrNull()
     }
 }

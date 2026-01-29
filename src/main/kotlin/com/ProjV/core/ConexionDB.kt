@@ -38,7 +38,7 @@ object ConexionDB {
             )
 
             SchemaUtils.create(
-                PropertyTags,
+                TagsDePropiedad,
                 Favoritos,
                 HouseholdMembers,
                 BillSplits

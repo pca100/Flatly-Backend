@@ -3,6 +3,7 @@ package com.ProjV.domain
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.sql.javatime.Date
 import java.time.LocalDateTime
+import java.time.format.DecimalStyle
 
 @Serializable
 data class PropiedadesDTO(

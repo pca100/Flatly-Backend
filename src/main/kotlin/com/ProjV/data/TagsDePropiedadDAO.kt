@@ -7,20 +7,26 @@ import com.ProjV.domain.HogaresDTO
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
+import kotlin.text.set
 
 object TagsDePropiedadDAO {
-    private fun ResultRow.toTagsDePropiedadesDTO() = TagsDePropiedadesDTO(
-        property_id = this[Propiedades.id],
-        tag_id = this[Tags.id],
+    private fun ResultRow.toTagsDePropiedadDTO() = TagsDePropiedadDTO(
+        propertyId = this[TagsDePropiedad.propertyId],
+        tagId = this[TagsDePropiedad.tagId],
     )
 
     // Añadir un tag a una propiedad
-    fun addTagToProperty(propertyId: Long, tagId: Long) = transaction {
-        PropertyTags.insert {
-            it[PropertyTags.propertyId] = propertyId
-            it[PropertyTags.tagId] = tagId
+    fun addTagDepropiedad(propertyId: Long, tagId: Long) =transaction {
+        TagsDePropiedad.insert {
+            it[TagsDePropiedad.propertyId] = propertyId
+            it[TagsDePropiedad.tagId] = tagId
         }
     }
+
+
+
+
+
 
     // Eliminar un tag de una propiedad
     fun removeTagFromProperty(propertyId: Long, tagId: Long) = transaction {

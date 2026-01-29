@@ -1,9 +1,15 @@
 package com.ProjV.services
 
+import com.ProjV.data.ImagenesPropiedadDAO
 import com.ProjV.data.PropiedadesDAO
 import com.ProjV.data.UsuariosDAO
+import com.ProjV.domain.PropertyImageDTO
 import com.ProjV.domain.PropiedadesDTO
 import com.ProjV.domain.UsuariosDTO
+import io.ktor.util.date.Month
+import org.jetbrains.exposed.dao.id.EntityID
+import java.time.LocalDateTime
+import javax.print.attribute.standard.Destination
 import kotlin.collections.any
 
 /**
@@ -11,6 +17,44 @@ import kotlin.collections.any
  * Se encarga de validar datos y coordinar las llamadas al DAO.
  */
 object PropiedadesService {
+
+    fun addPropiedad(propiedad: PropiedadesDTO) {
+        val existe = PropiedadesDAO.seleccionarPorLatitude(lat = propiedad.latitude , lon = propiedad.longitude) != null
+
+
+    }
+        /*
+        ownerId: Long,
+        title: String,
+        destination: String,
+        priceMonth: Month,
+        city: String?,
+        rooms: Int?,
+        latitude: Double,
+        longitude: Double,
+        address: String?,
+        bathrooms: Int?,
+        squareMeters: Int?,
+        isFurnished: Boolean,
+        ): PropiedadesDTO {
+
+    }
+
+         */
+
+    fun addImage(propertyId: Long, url: String, isMain: Boolean = false): Long {
+        val image = PropertyImageDTO(
+            id = 0,
+            propertyId = propertyId,
+            url = url,
+            orderIndex = 0,
+            isMain = isMain,
+            createdAt = LocalDateTime.now()
+
+
+        )
+        return ImagenesPropiedadDAO.addImage(image)  // ✅ Nombre correcto
+    }
 
     /**
      * Obtiene todos los Propiedades. Podría aplicar filtros o lógica adicional.
@@ -103,6 +147,6 @@ object PropiedadesService {
             isMain = isMain,
             createdAt = LocalDateTime.now()
         )
-        return PropertyImagesDAO.addImage(image)
+        return ImagenesPropiedadDAO.addImage(image)
     }
 }
