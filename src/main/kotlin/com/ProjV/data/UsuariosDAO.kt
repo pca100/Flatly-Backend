@@ -2,7 +2,6 @@ package com.ProjV.data
 
 import com.ProjV.domain.UsuariosDTO
 import com.ProjV.security.PasswordManager
-import `import org`.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder

@@ -1,7 +1,9 @@
 package com.ProjV.data
 
 import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.sql.javatime.date
 import org.jetbrains.exposed.sql.javatime.datetime
+import java.time.LocalDate  
 import java.time.LocalDateTime
 
 object Facturas : Table("bills") {
@@ -11,7 +13,8 @@ object Facturas : Table("bills") {
     val Totalamount = double("amount_total")
     val periodYear = integer("period_year")
     val periodMonth = integer("period_month")
-    val dueDate = datetime("due_date").clientDefault { LocalDateTime.now() }
+
+    val dueDate = date("due_date").clientDefault { LocalDate.now() }
     val createdBillsBy = long("created_by")
     val createdBillsAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 

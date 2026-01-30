@@ -15,6 +15,7 @@ data class FacturasDTO(
     val period_year: Int,//small int
     val period_month: Int,//tinyint
     @Serializable(with = LocalDateSerializer::class)
+    //El ? es porque el dueño puede no poner fecha limite
     val due_date: LocalDate?,
     val created_by: Long,
     @Serializable(with = LocalDateTimeSerializer::class)
