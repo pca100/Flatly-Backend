@@ -1,5 +1,5 @@
 object FacturasService {
-
+/*
     fun createBillWithSplits(
         factura: FacturasDTO,
         splits: List<BillSplitDTO>
@@ -21,4 +21,6 @@ object FacturasService {
     fun getUserDebt(userId: Long): Double {
         return BillSplitsDAO.getTotalDebtByUser(userId)
     }
+
+ */
 }

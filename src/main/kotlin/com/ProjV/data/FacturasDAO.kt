@@ -9,7 +9,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-class FacturasDAO {
+object FacturasDAO {
     
     private fun ResultRow.toFacturasDTO() = FacturasDTO(
         id = this[Facturas.id],

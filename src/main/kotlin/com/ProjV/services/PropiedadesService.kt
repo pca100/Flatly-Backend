@@ -17,12 +17,14 @@ import kotlin.collections.any
  * Se encarga de validar datos y coordinar las llamadas al DAO.
  */
 object PropiedadesService {
-
+/*
     fun addPropiedad(propiedad: PropiedadesDTO) {
-        val existe = PropiedadesDAO.seleccionarPorLatitude(lat = propiedad.latitude , lon = propiedad.longitude) != null
+        val existe = PropiedadesDAO.seleccionarPorLatitude(lat = propiedad.latitude. , lon = propiedad.longitude) != null
 
 
     }
+
+ */
         /*
         ownerId: Long,
         title: String,
@@ -41,7 +43,7 @@ object PropiedadesService {
     }
 
          */
-
+/*
     fun addImage(propertyId: Long, url: String, isMain: Boolean = false): Long {
         val image = PropertyImageDTO(
             id = 0,
@@ -149,4 +151,6 @@ object PropiedadesService {
         )
         return ImagenesPropiedadDAO.addImage(image)
     }
+
+ */
 }

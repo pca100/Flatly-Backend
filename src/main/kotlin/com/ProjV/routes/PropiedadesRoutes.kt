@@ -1,3 +1,6 @@
+package com.ProjV.routes
+
+/*
 fun Route.propiedadesRouting() {
     route("/properties") {
 
@@ -54,3 +57,5 @@ fun Route.propiedadesRouting() {
         }
     }
 }
+
+ */

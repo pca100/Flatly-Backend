@@ -43,8 +43,8 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
-            it[latitude] = p.latitude
-            it[longitude] = p.longitude
+            it[latitude] = p.latitude?.toBigDecimal()
+            it[longitude] = p.longitude?.toBigDecimal()
             it[address] = p.address
             it[isAvailable] = p.isAvailable
             it[bathrooms] = p.bathrooms
@@ -63,8 +63,8 @@ object PropiedadesDAO {
             it[zone] = p.zone
             it[rooms] = p.rooms
             it[expensesIncluded] = p.expensesIncluded
-            it[latitude] = p.latitude
-            it[longitude] = p.longitude
+            it[latitude] = p.latitude?.toBigDecimal()
+            it[longitude] = p.longitude?.toBigDecimal()
             it[address] = p.address
             it[isAvailable] = p.isAvailable
             it[bathrooms] = p.bathrooms
@@ -96,7 +96,7 @@ object PropiedadesDAO {
 
     fun seleccionarPorLatitude(lat: Double, lon: Double): PropiedadesDTO? = transaction {
         Propiedades.selectAll().where {
-            (Propiedades.latitude eq lat) and (Propiedades.longitude eq lon)
+            (Propiedades.latitude eq lat.toBigDecimal()) and (Propiedades.longitude eq lon.toBigDecimal())
         }
             .map { it.toPropiedadesDTO() }
             .singleOrNull()

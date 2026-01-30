@@ -1,5 +1,5 @@
 package com.ProjV.routes
-
+/*
 fun Route.favoritosRouting() {
     route("/favorites") {
 
@@ -47,3 +47,5 @@ fun Route.favoritosRouting() {
         }
     }
 }
+
+ */
