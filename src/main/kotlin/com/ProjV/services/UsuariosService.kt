@@ -43,16 +43,24 @@ object UsuariosService {
 
 
     /**
-     * Lógica para crear un usuario.
-     * Verifica duplicados y transforma el Request en DTO para el DAO.
+     * Logic to create user
+     * verifi duplicates and transform the Request to DTO for DAO
      */
     fun register(registerReq: RegisterRequest): UsuariosDTO? {
-        // 1. Verificamos si el email ya existe
+
+        /**
+         * verifi the email exist
+         */
         val usuarioExistente = UsuariosDAO.seleccionarPorEmail(registerReq.email)
+
+        /**
+         * check the user exist
+         */
         if (usuarioExistente != null) return null
 
-        // 2. Mapeamos RegisterRequest a UsuariosDTO
-        // Pasamos valores por defecto para lo que falta
+        /**
+         * Maped the RegisterRequest to UsuariosDTO
+         */
         val nuevoUsuarioDTO = UsuariosDTO(
             id = 0L, // Valor temporal, la DB lo ignorará en el insert
             role = Role.STUDENT, // O el rol por defecto que prefieras
