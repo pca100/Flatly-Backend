@@ -49,4 +49,6 @@ dependencies {
     implementation("io.ktor:ktor-server-sessions-jvm:${ktor_version}")
     //Hashing dependeces
     implementation("org.mindrot:jbcrypt:0.4")
+
+    implementation("com.mysql:mysql-connector-j:8.3.0")
 }

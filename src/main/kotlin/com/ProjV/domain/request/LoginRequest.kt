@@ -1,4 +1,4 @@
-package com.ProjV.domain
+package com.ProjV.domain.request
 
 import kotlinx.serialization.Serializable
 

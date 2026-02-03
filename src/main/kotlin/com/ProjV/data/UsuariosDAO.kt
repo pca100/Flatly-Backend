@@ -25,7 +25,6 @@ object UsuariosDAO {
 
     fun insertar(u: UsuariosDTO) = transaction {
         Usuarios.insert {
-            it[role] = u.role
             it[nombre] = u.name
             it[email] = u.email
             it[password] = PasswordManager.hash(u.password_hash)
@@ -38,6 +37,8 @@ object UsuariosDAO {
             it[nombre] = u.name
             it[email] = u.email
             it[password] = PasswordManager.hash(u.password_hash)
+            it[phone] = u.phone
+            it[avatarUrl] = u.avatarUrl
         }
     }
 

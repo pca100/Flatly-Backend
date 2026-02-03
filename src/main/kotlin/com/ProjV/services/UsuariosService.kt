@@ -1,9 +1,12 @@
 package com.ProjV.services
 
+import com.ProjV.com.ProjV.domain.request.RegisterRequest
+import com.ProjV.data.Role
+import com.ProjV.data.Usuarios
+import com.ProjV.data.Usuarios.password
 import com.ProjV.data.UsuariosDAO
-import com.ProjV.domain.LoginRequest
+import com.ProjV.domain.request.LoginRequest
 import com.ProjV.domain.UsuariosDTO
-import kotlin.collections.any
 import com.ProjV.security.PasswordManager
 
 
@@ -38,16 +41,32 @@ object UsuariosService {
         return UsuariosDAO.seleccionarPorId(id)
     }
 
+
     /**
      * Lógica para crear un usuario.
-     * Aquí podríamos verificar si el email ya existe antes de insertar.
+     * Verifica duplicados y transforma el Request en DTO para el DAO.
      */
-    fun registrarUsuario(usuario: UsuariosDTO): Long {
-        // Verifica si el email ya existe
-        val existe = UsuariosDAO.seleccionarPorEmail(usuario.email) != null
-        if (existe) return -1
+    fun register(registerReq: RegisterRequest): UsuariosDTO? {
+        // 1. Verificamos si el email ya existe
+        val usuarioExistente = UsuariosDAO.seleccionarPorEmail(registerReq.email)
+        if (usuarioExistente != null) return null
 
-        return UsuariosDAO.insertar(usuario)
+        // 2. Mapeamos RegisterRequest a UsuariosDTO
+        // Pasamos valores por defecto para lo que falta
+        val nuevoUsuarioDTO = UsuariosDTO(
+            id = 0L, // Valor temporal, la DB lo ignorará en el insert
+            role = Role.STUDENT, // O el rol por defecto que prefieras
+            name = registerReq.name,
+            email = registerReq.email,
+            password_hash = registerReq.password,
+            created_at = java.time.LocalDateTime.now()
+        )
+
+        // 3. Insertamos. UsuariosDAO.insertar devuelve un Long directamente.
+        val idGenerado: Long = UsuariosDAO.insertar(nuevoUsuarioDTO)
+
+        // 4. Retornamos el DTO con su ID real generado por la base de datos
+        return nuevoUsuarioDTO.copy(id = idGenerado)
     }
 
     /**

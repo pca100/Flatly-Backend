@@ -12,7 +12,7 @@ object ConexionDB {
     private const val USER = "dam"
     private const val PASSWORD = "Dam2526"
 
-    private val URL = "jdbc:mysql://$HOST:$PORT/$DATABASE?useSSL=false&serverTimezone=Europe/Madrid"
+    private val URL = "jdbc:mysql://$HOST:$PORT/$DATABASE?useSSL=false&serverTimezone=Europe/Madrid&allowPublicKeyRetrieval=true"
 
     lateinit var db: Database
 
@@ -20,13 +20,24 @@ object ConexionDB {
         try {
             db = Database.connect(
                 url = URL,
+                driver = "com.mysql.cj.jdbc.Driver",
                 user = USER,
                 password = PASSWORD
             )
-            println("Conexión establecida con éxito en $HOST")
+            println(" Conexión establecida con éxito en $HOST")
+
+            // Verifica la conexión
+            transaction(db) {
+                exec("SELECT 1")
+            }
+            println(" Base de datos respondiendo correctamente")
+
         } catch (e: Exception) {
-            println("Error al conectar con la base de datos: ${e.message}")
+            println(" Error al conectar con la base de datos: ${e.message}")
+            e.printStackTrace()
+            throw e // Re-lanza la excepción para que Gradle la capture
         }
+
 
         transaction(db) {
             SchemaUtils.create(
