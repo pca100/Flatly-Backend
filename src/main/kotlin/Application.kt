@@ -1,24 +1,26 @@
 package com.ProjV
 
-
 import com.ProjV.core.ConexionDB
 import com.ProjV.plugins.*
 import io.ktor.server.application.Application
-import com.ProjV.plugins.configureSecurity
 
 fun main(args: Array<String>) {
-    // 1. MODELO: Inicializamos la base de datos primero
-    println("Iniciando conexión con la base de datos...")
-    ConexionDB.conectar()
-
-    // 2. CONTROLADOR: Iniciamos el motor del servidor
+    // El main solo debe arrancar el motor
     io.ktor.server.netty.EngineMain.main(args)
 }
 
-// Esta función es llamada automáticamente por EngineMain
-
+// Esta función es el corazón de tu App en Ktor
 fun Application.module() {
-    configureSerialization() // Traducción JSON
-    configureSecurity()      // INSTALACIÓN DEL GUARDIÁN (Auth y Sesiones)
-    configureRouting()       // Definición de las rutas
+    try {
+        println("Iniciando conexión con la base de datos desde el módulo...")
+        ConexionDB.conectar()
+    } catch (e: Exception) {
+        // Cambiamos 'log' por 'println' para evitar errores de compilación
+        println("ERROR CRÍTICO: No se pudo conectar a la DB: ${e.message}")
+        e.printStackTrace()
+    }
+
+    configureSerialization() 
+    configureSecurity()      
+    configureRouting()       
 }

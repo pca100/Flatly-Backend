@@ -1,30 +1,41 @@
 services:
-  mysql-server:
+  mysql_db:
     image: mysql:8.0
-    container_name: mysql-vivienda
+    container_name: mysql_db
     restart: always
     environment:
-      - MYSQL_DATABASE=app_pisos_gastos
-      - MYSQL_USER=dam
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: app_pisos_gastos
+      MYSQL_USER: dam
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
-      - ./mysql_data:/var/lib/mysql
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # Tu Query de creación
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app_network
 
-  backend:
+  api-backend:
     build: .
-    container_name: ktor-vivienda
+    container_name: api-backend
     restart: always
     ports:
       - "8080:8080"
+    environment:
+      DB_HOST: mysql_db
+      DB_PORT: 3306
+      DB_NAME: app_pisos_gastos
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
     depends_on:
-      mysql-server:
-        condition: service_healthy
-    # --- ESTA ES LA CLAVE PARA NO TOCAR EL KOTLIN ---
+      - mysql_db  # <--- Simplificado (eliminada la condición de health)
     networks:
-      default:
-        aliases:
-          - localhost  # El backend creerá que esta IP es el MySQL de Docker
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge
+
+volumes:
+  mysql_data:

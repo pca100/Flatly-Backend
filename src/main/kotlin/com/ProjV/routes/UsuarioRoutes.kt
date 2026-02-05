@@ -13,13 +13,11 @@ import com.ProjV.domain.request.ActualizarUsuarioRequest
 import io.ktor.server.auth.authenticate
 
 fun Route.usuarioRouting() {
-
     /**
      * the controler call the service
      */
     val service = UsuariosService
 
-    //eto era una prueva sera modificada
     /**
      * main route for users
      * route to call  http://(ip_seerver):8080/users
@@ -31,8 +29,14 @@ fun Route.usuarioRouting() {
          * this get is used to view the users list
          */
         get {
-            val list = service.listarUsuarios()
-            call.respond(list)
+            try {
+                val list = service.listarUsuarios()
+                println("DB OK: ${list.size} usuarios encontrados") 
+                call.respond(list)
+            } catch (e: Exception) {
+                println("ERROR: ${e.message}")
+                call.respond(HttpStatusCode.InternalServerError, e.message ?: "Error desconocido")
+            }
         }
 
         route("/auth") {
@@ -40,17 +44,17 @@ fun Route.usuarioRouting() {
              * any people can register
              * route need to call is http://(ip_server):8080/users/auth/register
              */
-            route("/register") {
-                post {
-                    val registerReq = call.receive<RegisterRequest>()
-                    val nuevoUsuario = UsuariosService.register(registerReq)
+            post("/register") {
+                println("DEBUG: Recibiendo petición de registro...")
+                val registerReq = call.receive<RegisterRequest>()
+                val nuevoUsuario = service.register(registerReq)
 
-                    if (nuevoUsuario != null) {
-                        call.sessions.set(UserSession(email = nuevoUsuario.email , id = nuevoUsuario.id))
-                        call.respond(HttpStatusCode.Created, "Usuario registrado: Bienvenido ${nuevoUsuario.name}")
-                    } else {
-                        call.respond(HttpStatusCode.Conflict, "El usuario ya existe o los datos son inválidos")
-                    }
+                if (nuevoUsuario != null) {
+                    // El !! le dice a Kotlin: "Tranquilo, sé que el ID no es nulo porque lo acabo de crear"
+                    call.sessions.set(UserSession(email = nuevoUsuario.email, id = nuevoUsuario.id!!))
+                    call.respond(HttpStatusCode.Created, nuevoUsuario)
+                } else {
+                    call.respond(HttpStatusCode.Conflict, "El usuario ya existe o los datos son inválidos")
                 }
             }
 
@@ -62,7 +66,7 @@ fun Route.usuarioRouting() {
                 val usuario = service.login(loginReq)
 
                 if (usuario != null) {
-                    call.sessions.set(UserSession(email = usuario.email, id = usuario.id))
+                    call.sessions.set(UserSession(email = usuario.email, id = usuario.id!!))
                     call.respond(HttpStatusCode.OK, "Login exitoso. Bienvenido ${usuario.name}")
                 } else {
                     call.respond(HttpStatusCode.Unauthorized, "Credenciales incorrectas")
@@ -78,32 +82,33 @@ fun Route.usuarioRouting() {
             }
         }
 
-        authenticate ("auth-session") {
+        authenticate("auth-session") {
 
             /**
              * search his information
              */
             route("/information") {
-                //(id )sobra tenemos que hacer algo similar a  val session = call.sessions.get<UserSession>()
                 get("{id}") {
                     val id = call.parameters["id"]?.toLongOrNull()
-                        ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+                    if (id == null) {
+                        call.respond(HttpStatusCode.BadRequest, "ID no válido")
+                        return@get
+                    }
 
                     val usuario = service.buscarPorId(id)
                     if (usuario != null) {
                         call.respond(usuario)
                     } else {
-                        call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+                        call.respond(HttpStatusCode.NotFound, "Usuario no encontrado")
                     }
                 }
             }
-
 
             /**
              * actulize de user information
              */
             route("/actualizeInfo") {
-                put ("{id}"){
+                put("{id}") {
                     val session = call.sessions.get<UserSession>()
                         ?: return@put call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
 
@@ -128,33 +133,40 @@ fun Route.usuarioRouting() {
             route("/deleteUser") {
                 delete("{id}") {
                     val id = call.parameters["id"]?.toLongOrNull()
-                        ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+                    if (id == null) {
+                        call.respond(HttpStatusCode.BadRequest, "ID no válido")
+                        return@delete
+                    }
 
                     val eliminado = service.borrarUsuario(id)
                     if (eliminado > 0) {
-                        call.respondText("Usuario eliminado", status = HttpStatusCode.OK)
+                        call.respond(HttpStatusCode.OK, "Usuario eliminado")
                     } else {
-                        call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+                        call.respond(HttpStatusCode.NotFound, "Usuario no encontrado")
                     }
                 }
             }
         }
+    }
 
+    // --- AQUÍ ESTÁ TU DOCUMENTACIÓN DE RUTAS FUTURAS ---
+
+    route("/students") {
+        // solicitud de unirse a un hogar
+        // pagar facturas
+        // añadir importe a las
     }
-    route("/students"){
-        //solicitud de unirse a un hogar
-        //pagar facturas
-        //añadir importe a las
+
+    route("/OWNER") {
+        // poner en alquiler un hogar
+        // alquilar una casa ( aceptar solicitud de entrar en hogar )
     }
-    route("/OWNER"){
-        //poner en alquiler un hogar
-        //alquilar una casa ( aceptar solicitud de entrar en hogar )
-    }
-    route("/admin"){
+
+    route("/admin") {
         // ver todos los usuarios
         // eliminar cualquier usuario
         // cambiar roll de usuarios
         // eliminar propiedad
-        //cambiar propiedad de dueño
+        // cambiar propiedad de dueño
     }
 }

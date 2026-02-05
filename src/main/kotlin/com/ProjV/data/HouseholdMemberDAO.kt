@@ -28,9 +28,13 @@ object HouseholdMemberDAO {
 
     // Obtener todos los miembros de un hogar
     fun getMembersByHousehold(householdId: Long): List<UsuariosDTO> = transaction {
+        // Importante: Asegúrate de importar la función de extensión si el IDE te lo pide
         (HouseholdMembers innerJoin Usuarios)
             .selectAll().where { HouseholdMembers.householdId eq householdId }
-            .map { UsuariosDAO.resultRowToDTO(it) }
+            .map { 
+                // Usamos el objeto UsuariosDAO para acceder a la extensión
+                with(UsuariosDAO) { it.toUsuariosDTO() } 
+            }
     }
 
 

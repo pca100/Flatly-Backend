@@ -3,6 +3,7 @@ package com.ProjV.data
 import org.jetbrains.exposed.sql.Table
 import org.jetbrains.exposed.sql.javatime.datetime
 import java.time.LocalDateTime
+import kotlinx.serialization.Serializable
 
 object Usuarios : Table("users") {
     val id = long("id").autoIncrement()
@@ -17,6 +18,7 @@ object Usuarios : Table("users") {
 
     override val primaryKey = PrimaryKey(id)
 }
+@Serializable
 enum class Role {
     STUDENT,
     OWNER

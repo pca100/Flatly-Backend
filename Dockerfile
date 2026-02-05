@@ -1,25 +1,17 @@
-# 1. Usamos una versión de Gradle más moderna (8.11 o superior)
-FROM gradle:8.11-jdk21-alpine AS build
-
-# 2. Definimos el directorio de trabajo
+# 1. Fase de compilación - Actualizamos a Gradle 8.12 para cumplir requisitos
+FROM gradle:8.12-jdk21 AS build
+COPY --chown=gradle:gradle . /home/gradle/src
 WORKDIR /home/gradle/src
 
-# 3. Copiamos los archivos
-COPY --chown=gradle:gradle . .
+# Usamos buildFatJar que es el estándar de Ktor para generar el ejecutable completo
+RUN gradle buildFatJar --no-daemon 
 
-# 4. Permisos
-RUN chmod +x gradlew
-
-# 5. Compilación
-RUN gradle buildFatJar --no-daemon
-
-# 6. Imagen final
-FROM eclipse-temurin:21-jre-alpine
+# 2. Fase de ejecución
+FROM eclipse-temurin:21-jre-jammy
+EXPOSE 8080
 WORKDIR /app
 
-# 7. Copiamos el JAR generado
-COPY --from=build /home/gradle/src/build/libs/*.jar app.jar
+# Copiamos el FatJar (el que pesa más y tiene todas las dependencias)
+COPY --from=build /home/gradle/src/build/libs/*-all.jar /app/backend.jar
 
-EXPOSE 8080
-
-ENTRYPOINT ["java", "-Xmx256M", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/backend.jar"]

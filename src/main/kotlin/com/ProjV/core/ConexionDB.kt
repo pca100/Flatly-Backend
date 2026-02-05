@@ -6,13 +6,14 @@ import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
 
 object ConexionDB {
-    private const val HOST = "localhost"
+    private val HOST = System.getenv("DB_HOST") ?: "localhost"
+    
     private const val PORT = 3306
     private const val DATABASE = "app_pisos_gastos"
     private const val USER = "dam"
     private const val PASSWORD = "Dam2526"
 
-    private val URL = "jdbc:mysql://$HOST:$PORT/$DATABASE?useSSL=false&serverTimezone=Europe/Madrid&allowPublicKeyRetrieval=true"
+    private val URL get() = "jdbc:mysql://$HOST:$PORT/$DATABASE?useSSL=false&serverTimezone=Europe/Madrid&allowPublicKeyRetrieval=true"
 
     lateinit var db: Database
 
