@@ -21,3 +21,4 @@ enum class Role {
     STUDENT,
     OWNER
 }
+ // podriamos poner un rol admin para gestionar y poder leer toda la informacion desde la api

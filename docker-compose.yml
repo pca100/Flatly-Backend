@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    restart: always # Si el PC se reinicia, el backend arranca solo
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  db:
+    image: postgres:alpine
+    environment:
+      - POSTGRES_DB=zombie_db
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data # Para no perder tus datos

@@ -7,6 +7,7 @@ import com.ProjV.data.Usuarios.password
 import com.ProjV.data.UsuariosDAO
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.domain.UsuariosDTO
+import com.ProjV.domain.request.ActualizarUsuarioRequest
 import com.ProjV.security.PasswordManager
 
 
@@ -80,9 +81,10 @@ object UsuariosService {
     /**
      * Actualiza un usuario existente.
      */
-    fun actualizarUsuario(id: Long, usuario: UsuariosDTO): Int {
-        return UsuariosDAO.actualizar(id, usuario)
+    fun actualizarUsuario(email: String, req: ActualizarUsuarioRequest): Int {
+        return UsuariosDAO.actualizarPerfil(email , req)
     }
+
 
     /**
      * Elimina un usuario.

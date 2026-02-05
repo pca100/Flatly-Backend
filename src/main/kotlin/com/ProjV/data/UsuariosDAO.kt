@@ -1,6 +1,7 @@
 package com.ProjV.data
 
 import com.ProjV.domain.UsuariosDTO
+import com.ProjV.domain.request.ActualizarUsuarioRequest
 import com.ProjV.security.PasswordManager
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
@@ -31,14 +32,32 @@ object UsuariosDAO {
         } get Usuarios.id
     }
 
-    fun actualizar(id: Long, u: UsuariosDTO) = transaction {
-        Usuarios.update({ Usuarios.id eq id }) {
-            it[role] = u.role
-            it[nombre] = u.name
-            it[email] = u.email
-            it[password] = PasswordManager.hash(u.password_hash)
-            it[phone] = u.phone
-            it[avatarUrl] = u.avatarUrl
+    fun actualizar(id: Long, u: UsuariosDTO): Int {
+        return try {
+            transaction {
+                Usuarios.update({ Usuarios.id eq id }) {
+                    it[role] = u.role
+                    it[nombre] = u.name
+                    it[email] = u.email
+                    // Solo hasheamos si la contraseña no parece ser ya un hash o si se provee una nueva
+                    if (u.password_hash.isNotEmpty()) {
+                        it[password] = PasswordManager.hash(u.password_hash)
+                    }
+                    it[phone] = u.phone
+                    it[avatarUrl] = u.avatarUrl
+                }
+            }
+        } catch (e: Exception) {
+            println("Error al actualizar: ${e.message}")
+            0 // Retorna 0 si hubo un error de base de datos
+        }
+    }
+
+    fun actualizarPerfil(email: String, req: ActualizarUsuarioRequest) = transaction {
+        Usuarios.update({ Usuarios.email eq email }) {
+            it[nombre] = req.name
+            it[phone] = req.phone
+            it[avatarUrl] = req.avatarUrl
         }
     }
 

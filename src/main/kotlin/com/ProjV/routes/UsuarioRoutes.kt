@@ -1,6 +1,7 @@
 package com.ProjV.routes
 
 import com.ProjV.com.ProjV.domain.request.RegisterRequest
+import com.ProjV.data.Role
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.services.UsuariosService
 import io.ktor.http.*
@@ -10,6 +11,7 @@ import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.UsuariosDTO
+import com.ProjV.domain.request.ActualizarUsuarioRequest
 
 fun Route.usuarioRouting() {
 
@@ -40,6 +42,16 @@ fun Route.usuarioRouting() {
             * route need to call is http://(ip_server):8080/users/auth/register
             */
             route("/register"){
+
+                /*
+                 for register a new user need post : email, password, name;
+                 ejemple.json:
+                 {
+                 "email" : "ejemple@gmail.com"
+                 "password" : "1234"
+                 "name" : "ejemple"
+                 }
+                 */
                 post {
                     val registerReq = call.receive<RegisterRequest>()
 
@@ -86,6 +98,13 @@ fun Route.usuarioRouting() {
              */
             post("/login") {
                 val loginReq = call.receive<LoginRequest>()
+                /*
+                ejemple json:
+                {
+                 "email" : "ejemple@gmail.com"
+                 "password" : "1234"
+                }
+                 */
 
                 /**
                  * call to the logic of log-in service
@@ -122,17 +141,22 @@ fun Route.usuarioRouting() {
 
         /**
          * any registed user can use
-         * search user from id
+         * search his information
          */
-        get("{id}") {
-            val id = call.parameters["id"]?.toLongOrNull()
-                ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+        route ("/information"){
 
-            val usuario = service.buscarPorId(id)
-            if (usuario != null) {
-                call.respond(usuario)
-            } else {
-                call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+            get("{id}") {
+
+                val id = call.parameters["id"]?.toLongOrNull()
+                    ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+
+                val usuario = service.buscarPorId(id)
+
+                if (usuario != null) {
+                    call.respond(usuario)
+                } else {
+                    call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+                }
             }
         }
 
@@ -140,17 +164,26 @@ fun Route.usuarioRouting() {
          * any register user can use
          * actulize de user information
          */
-        put("{id}") {
-            val id = call.parameters["id"]?.toLongOrNull()
-                ?: return@put call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+        route ("/actualizeInfo"){
 
-            val usuarioActualizado = call.receive<UsuariosDTO>()
-            val filas = service.actualizarUsuario(id, usuarioActualizado)
+            route("/actualizeInfo") {
+                put {
+                    val session = call.sessions.get<UserSession>()
+                        ?: return@put call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
 
-            if (filas > 0) {
-                call.respondText("Usuario actualizado correctamente")
-            } else {
-                call.respondText("No se pudo actualizar: Usuario no encontrado", status = HttpStatusCode.NotFound)
+                    try {
+                        val updateReq = call.receive<ActualizarUsuarioRequest>()
+                        val filas = service.actualizarUsuario(session.email, updateReq)
+
+                        if (filas > 0) {
+                            call.respond(HttpStatusCode.OK, "Información de perfil actualizada")
+                        } else {
+                            call.respond(HttpStatusCode.NotFound, "No se encontró el usuario")
+                        }
+                    } catch (e: Exception) {
+                        call.respond(HttpStatusCode.BadRequest, "Error en el formato de datos")
+                    }
+                }
             }
         }
 
@@ -158,45 +191,20 @@ fun Route.usuarioRouting() {
          * any register user can use
          * delete the coun of user
          */
-        delete("{id}") {
-            val id = call.parameters["id"]?.toLongOrNull()
-                ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+        route ("/deleteUser"){
 
-            val eliminado = service.borrarUsuario(id)
-            if (eliminado > 0) {
-                call.respondText("Usuario eliminado", status = HttpStatusCode.OK)
-            } else {
-                call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+            delete("{id}") {
+
+                val id = call.parameters["id"]?.toLongOrNull()
+                    ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+
+                val eliminado = service.borrarUsuario(id)
+                if (eliminado > 0) {
+                    call.respondText("Usuario eliminado", status = HttpStatusCode.OK)
+                } else {
+                    call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+                }
             }
-        }
-    }
-
-    route ("/auth") {
-        val service = UsuariosService
-
-
-        /**
-         * this post is used to initialize sesion whit user registed in database
-         */
-        post("/login") {
-            val loginReq = call.receive<LoginRequest>()
-
-            // Llamamos a la lógica de login del servicio
-            val usuario = service.login(loginReq)
-             if (usuario != null) {
-                 call.sessions.set(UserSession(email = usuario.email))
-                 call.respond(HttpStatusCode.OK, "Login exitoso. Bienvenido ${usuario.name}")
-             } else {
-                 call.respond(HttpStatusCode.Unauthorized, "Credenciales incorrectas")
-             }
-        }
-
-        /**
-         * this get is for close the sesion active
-         */
-        get("/logout") {
-            call.sessions.clear<UserSession>()
-            call.respondText("Sesión cerrada correctamente.")
         }
     }
 }
