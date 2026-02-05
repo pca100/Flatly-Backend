@@ -21,7 +21,8 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - mysql-server
+      mysql-server:
+        condition: service_healthy
     # --- ESTA ES LA CLAVE PARA NO TOCAR EL KOTLIN ---
     networks:
       default:
