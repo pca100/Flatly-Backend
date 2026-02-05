@@ -173,8 +173,6 @@ fun Route.usuarioRouting() {
          * actulize de user information
          */
         route ("/actualizeInfo"){
-
-            route("/actualizeInfo") {
                 put {
                     val session = call.sessions.get<UserSession>()
                         ?: return@put call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
