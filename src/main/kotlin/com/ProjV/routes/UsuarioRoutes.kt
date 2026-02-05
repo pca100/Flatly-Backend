@@ -10,6 +10,7 @@ import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.request.ActualizarUsuarioRequest
+import io.ktor.server.auth.authenticate
 
 fun Route.usuarioRouting() {
 
@@ -44,7 +45,7 @@ fun Route.usuarioRouting() {
                     val nuevoUsuario = UsuariosService.register(registerReq)
 
                     if (nuevoUsuario != null) {
-                        call.sessions.set(UserSession(email = nuevoUsuario.email))
+                        call.sessions.set(UserSession(email = nuevoUsuario.email , id = nuevoUsuario.id))
                         call.respond(HttpStatusCode.Created, "Usuario registrado: Bienvenido ${nuevoUsuario.name}")
                     } else {
                         call.respond(HttpStatusCode.Conflict, "El usuario ya existe o los datos son inválidos")
@@ -60,7 +61,7 @@ fun Route.usuarioRouting() {
                 val usuario = service.login(loginReq)
 
                 if (usuario != null) {
-                    call.sessions.set(UserSession(email = usuario.email))
+                    call.sessions.set(UserSession(email = usuario.email, id = usuario.id))
                     call.respond(HttpStatusCode.OK, "Login exitoso. Bienvenido ${usuario.name}")
                 } else {
                     call.respond(HttpStatusCode.Unauthorized, "Credenciales incorrectas")
@@ -76,61 +77,66 @@ fun Route.usuarioRouting() {
             }
         }
 
-        /**
-         * search his information
-         */
-        route("/information") {
-            get("{id}") {
-                val id = call.parameters["id"]?.toLongOrNull()
-                    ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+        authenticate ("auth-session") {
 
-                val usuario = service.buscarPorId(id)
-                if (usuario != null) {
-                    call.respond(usuario)
-                } else {
-                    call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
-                }
-            }
-        }
+            /**
+             * search his information
+             */
+            route("/information") {
+                get("{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
 
-        /**
-         * actulize de user information
-         */
-        route("/actualizeInfo") {
-            put {
-                val session = call.sessions.get<UserSession>()
-                    ?: return@put call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
-
-                try {
-                    val updateReq = call.receive<ActualizarUsuarioRequest>()
-                    val filas = service.actualizarUsuario(session.email, updateReq)
-
-                    if (filas > 0) {
-                        call.respond(HttpStatusCode.OK, "Información de perfil actualizada")
+                    val usuario = service.buscarPorId(id)
+                    if (usuario != null) {
+                        call.respond(usuario)
                     } else {
-                        call.respond(HttpStatusCode.NotFound, "No se encontró el usuario")
+                        call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
                     }
-                } catch (e: Exception) {
-                    call.respond(HttpStatusCode.BadRequest, "Error en el formato de datos")
+                }
+            }
+
+
+            /**
+             * actulize de user information
+             */
+            route("/actualizeInfo") {
+                put ("{id}"){
+                    val session = call.sessions.get<UserSession>()
+                        ?: return@put call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
+
+                    try {
+                        val updateReq = call.receive<ActualizarUsuarioRequest>()
+                        val filas = service.actualizarUsuario(session.email, updateReq)
+
+                        if (filas > 0) {
+                            call.respond(HttpStatusCode.OK, "Información de perfil actualizada")
+                        } else {
+                            call.respond(HttpStatusCode.NotFound, "No se encontró el usuario")
+                        }
+                    } catch (e: Exception) {
+                        call.respond(HttpStatusCode.BadRequest, "Error en el formato de datos")
+                    }
+                }
+            }
+
+            /**
+             * delete the coun of user
+             */
+            route("/deleteUser") {
+                delete("{id}") {
+                    val id = call.parameters["id"]?.toLongOrNull()
+                        ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
+
+                    val eliminado = service.borrarUsuario(id)
+                    if (eliminado > 0) {
+                        call.respondText("Usuario eliminado", status = HttpStatusCode.OK)
+                    } else {
+                        call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
+                    }
                 }
             }
         }
 
-        /**
-         * delete the coun of user
-         */
-        route("/deleteUser") {
-            delete("{id}") {
-                val id = call.parameters["id"]?.toLongOrNull()
-                    ?: return@delete call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
-
-                val eliminado = service.borrarUsuario(id)
-                if (eliminado > 0) {
-                    call.respondText("Usuario eliminado", status = HttpStatusCode.OK)
-                } else {
-                    call.respondText("Usuario no encontrado", status = HttpStatusCode.NotFound)
-                }
-            }
-        }
     }
 }
