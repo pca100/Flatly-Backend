@@ -1,4 +1,4 @@
-package com.ProjV.com.ProjV.domain.request
+package com.ProjV.domain.request
 
 import kotlinx.serialization.Serializable
 import javax.naming.Name
