@@ -9,7 +9,6 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
 import com.ProjV.domain.UserSession
-import com.ProjV.domain.UsuariosDTO
 import com.ProjV.domain.request.ActualizarUsuarioRequest
 
 fun Route.usuarioRouting() {
