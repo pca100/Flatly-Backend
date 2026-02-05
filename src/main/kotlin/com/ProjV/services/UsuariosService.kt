@@ -1,6 +1,6 @@
 package com.ProjV.services
 
-import com.ProjV.com.ProjV.domain.request.RegisterRequest
+import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.data.Role
 import com.ProjV.data.Usuarios
 import com.ProjV.data.Usuarios.password
