@@ -20,6 +20,13 @@ fun Route.usuarioRouting() {
      */
     val service = UsuariosService
 
+    routing {
+    get("/") {
+        call.respondText("Servidor Flatly funcionando en Docker!")
+    }
+    usuarioRouting() // Aquí es donde cargan tus rutas de /users
+}
+
     /**
      * main route for users
      * route to call  http://(ip_seerver):8080/users
