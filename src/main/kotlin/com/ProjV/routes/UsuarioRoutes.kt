@@ -1,6 +1,6 @@
 package com.ProjV.routes
 
-import com.ProjV.com.ProjV.domain.request.RegisterRequest
+import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.data.Role
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.services.UsuariosService
