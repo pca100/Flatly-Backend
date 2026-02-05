@@ -19,6 +19,7 @@ fun Route.usuarioRouting() {
      */
     val service = UsuariosService
 
+    //eto era una prueva sera modificada
     /**
      * main route for users
      * route to call  http://(ip_seerver):8080/users
@@ -83,6 +84,7 @@ fun Route.usuarioRouting() {
              * search his information
              */
             route("/information") {
+                //(id )sobra tenemos que hacer algo similar a  val session = call.sessions.get<UserSession>()
                 get("{id}") {
                     val id = call.parameters["id"]?.toLongOrNull()
                         ?: return@get call.respondText("ID no válido", status = HttpStatusCode.BadRequest)
@@ -138,5 +140,21 @@ fun Route.usuarioRouting() {
             }
         }
 
+    }
+    route("/students"){
+        //solicitud de unirse a un hogar
+        //pagar facturas
+        //añadir importe a las
+    }
+    route("/OWNER"){
+        //poner en alquiler un hogar
+        //alquilar una casa ( aceptar solicitud de entrar en hogar )
+    }
+    route("/admin"){
+        // ver todos los usuarios
+        // eliminar cualquier usuario
+        // cambiar roll de usuarios
+        // eliminar propiedad
+        //cambiar propiedad de dueño
     }
 }
