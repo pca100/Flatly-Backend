@@ -1,18 +1,25 @@
-FROM ubuntu:latest
-LABEL authors="pablo"
+# 1. Usamos una versión de Gradle más moderna (8.11 o superior)
+FROM gradle:8.11-jdk21-alpine AS build
 
-ENTRYPOINT ["top", "-b"]
-
-# Usa una imagen de Gradle para compilar el código
-FROM gradle:8.5-jdk21-alpine AS build
-COPY --chown=gradle:gradle . /home/gradle/src
+# 2. Definimos el directorio de trabajo
 WORKDIR /home/gradle/src
-# Crea el archivo ejecutable (.jar)
-RUN ./gradlew buildFatJar --no-daemon
 
-# Usa una imagen de Java muy ligera para ejecutarlo
+# 3. Copiamos los archivos
+COPY --chown=gradle:gradle . .
+
+# 4. Permisos
+RUN chmod +x gradlew
+
+# 5. Compilación
+RUN gradle buildFatJar --no-daemon
+
+# 6. Imagen final
 FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# 7. Copiamos el JAR generado
+COPY --from=build /home/gradle/src/build/libs/*.jar app.jar
+
 EXPOSE 8080
-COPY --from=build /home/gradle/src/build/libs/*.jar /app/backend.jar
-# Limita la memoria para que tu PC no sufra
-ENTRYPOINT ["java", "-Xmx256M", "-jar", "/app/backend.jar"]
+
+ENTRYPOINT ["java", "-Xmx256M", "-jar", "app.jar"]
