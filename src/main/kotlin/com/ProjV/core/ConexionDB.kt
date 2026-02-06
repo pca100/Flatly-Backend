@@ -4,20 +4,27 @@ import org.jetbrains.exposed.sql.Database
 import com.ProjV.data.*
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
+import io.github.cdimascio.dotenv.dotenv
+
+val dotenv = dotenv {
+    ignoreIfMissing = true // Para que no explote en Docker
+}
 
 object ConexionDB {
-    private val HOST = System.getenv("DB_HOST") ?: "localhost"
+    //codigo modificado para que funcione tanto en el entorno de pruevas como en el servidor
+    private val HOST = dotenv["DB_HOST"] ?: System.getenv("DB_HOST") ?: "localhost"
     
     private const val PORT = 3306
     private const val DATABASE = "app_pisos_gastos"
-    private const val USER = "dam"
-    private const val PASSWORD = "Dam2526"
+    private val USER = System.getenv("DB_USER") ?: "dam"
+    private val PASSWORD = System.getenv("DB_PASSWORD") ?: error("DB_PASSWORD no configurada")
 
     private val URL get() = "jdbc:mysql://$HOST:$PORT/$DATABASE?useSSL=false&serverTimezone=Europe/Madrid&allowPublicKeyRetrieval=true"
 
     lateinit var db: Database
 
     fun conectar() {
+
         try {
             db = Database.connect(
                 url = URL,

@@ -16,11 +16,13 @@ object Usuarios : Table("users") {
     val phone = varchar("phone", 20).nullable()
     val avatarUrl = varchar("avatar_url", 255).nullable()
 
+    val googleid = varchar("googleid", 255).nullable()
+
     override val primaryKey = PrimaryKey(id)
 }
 @Serializable
 enum class Role {
     STUDENT,
-    OWNER
+    OWNER,
+    ADMIN
 }
- // podriamos poner un rol admin para gestionar y poder leer toda la informacion desde la api

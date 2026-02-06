@@ -1,5 +1,6 @@
 package com.ProjV.routes
 
+import com.ProjV.data.GoogleAuthUrlResponse
 import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.services.UsuariosService
@@ -11,6 +12,11 @@ import io.ktor.server.sessions.*
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.request.ActualizarUsuarioRequest
 import io.ktor.server.auth.authenticate
+import java.net.URLEncoder
+
+lateinit var googleClientId: String
+lateinit var googleClientSecret: String
+lateinit var googleRedirectUri: String
 
 fun Route.usuarioRouting() {
     /**
@@ -31,7 +37,7 @@ fun Route.usuarioRouting() {
         get {
             try {
                 val list = service.listarUsuarios()
-                println("DB OK: ${list.size} usuarios encontrados") 
+                println("DB OK: ${list.size} usuarios encontrados")
                 call.respond(list)
             } catch (e: Exception) {
                 println("ERROR: ${e.message}")
@@ -51,8 +57,9 @@ fun Route.usuarioRouting() {
 
                 if (nuevoUsuario != null) {
                     // El !! le dice a Kotlin: "Tranquilo, sé que el ID no es nulo porque lo acabo de crear"
-                    call.sessions.set(UserSession(email = nuevoUsuario.email, id = nuevoUsuario.id!!))
-                    call.respond(HttpStatusCode.Created, nuevoUsuario)
+                    call.sessions.set(UserSession(email = nuevoUsuario.email, id = nuevoUsuario.id!!, role = nuevoUsuario.role))
+                    val usuarioResponse = nuevoUsuario.copy(password_hash = "***HIDDEN***")
+                    call.respond(HttpStatusCode.Created, usuarioResponse)
                 } else {
                     call.respond(HttpStatusCode.Conflict, "El usuario ya existe o los datos son inválidos")
                 }
@@ -66,7 +73,7 @@ fun Route.usuarioRouting() {
                 val usuario = service.login(loginReq)
 
                 if (usuario != null) {
-                    call.sessions.set(UserSession(email = usuario.email, id = usuario.id!!))
+                    call.sessions.set(UserSession(email = usuario.email, id = usuario.id!!, role = usuario.role))
                     call.respond(HttpStatusCode.OK, "Login exitoso. Bienvenido ${usuario.name}")
                 } else {
                     call.respond(HttpStatusCode.Unauthorized, "Credenciales incorrectas")
@@ -97,7 +104,8 @@ fun Route.usuarioRouting() {
 
                     val usuario = service.buscarPorId(id)
                     if (usuario != null) {
-                        call.respond(usuario)
+                        // Ocultar contraseña
+                        call.respond(usuario.copy(password_hash = "***HIDDEN***"))
                     } else {
                         call.respond(HttpStatusCode.NotFound, "Usuario no encontrado")
                     }
@@ -132,15 +140,26 @@ fun Route.usuarioRouting() {
              */
             route("/deleteUser") {
                 delete("{id}") {
+                    val session = call.sessions.get<UserSession>()
+                        ?: return@delete call.respond(HttpStatusCode.Unauthorized, "No hay sesión activa")
+
                     val id = call.parameters["id"]?.toLongOrNull()
                     if (id == null) {
                         call.respond(HttpStatusCode.BadRequest, "ID no válido")
                         return@delete
                     }
 
+                    // Solo puede eliminar su propia cuenta (a menos que sea admin)
+                    if (session.id != id) {
+                        call.respond(HttpStatusCode.Forbidden, "No puedes eliminar cuentas de otros usuarios")
+                        return@delete
+                    }
+
                     val eliminado = service.borrarUsuario(id)
                     if (eliminado > 0) {
-                        call.respond(HttpStatusCode.OK, "Usuario eliminado")
+                        // Cerrar sesión después de eliminar
+                        call.sessions.clear<UserSession>()
+                        call.respond(HttpStatusCode.OK, "Usuario eliminado exitosamente")
                     } else {
                         call.respond(HttpStatusCode.NotFound, "Usuario no encontrado")
                     }
@@ -149,24 +168,36 @@ fun Route.usuarioRouting() {
         }
     }
 
-    // --- AQUÍ ESTÁ TU DOCUMENTACIÓN DE RUTAS FUTURAS ---
 
-    route("/students") {
-        // solicitud de unirse a un hogar
-        // pagar facturas
-        // añadir importe a las
-    }
 
-    route("/OWNER") {
-        // poner en alquiler un hogar
-        // alquilar una casa ( aceptar solicitud de entrar en hogar )
-    }
 
-    route("/admin") {
-        // ver todos los usuarios
-        // eliminar cualquier usuario
-        // cambiar roll de usuarios
-        // eliminar propiedad
-        // cambiar propiedad de dueño
-    }
+
+
+ get("/google/url") {
+   try {
+     // Construir la URL de Google OAuth
+     val authUrl = buildString {
+       append("https://accounts.google.com/o/oauth2/v2/auth?")
+       append("clientid=$googleClientId")
+       append("&redirecturi=${URLEncoder.encode(googleRedirectUri, "UTF-8")}")
+       append("&responsetype=code")
+       append("&scope=${URLEncoder.encode("openid email profile", "UTF-8")}")
+       append("&accesstype=offline")
+     }
+
+     // Responder con la URL
+     call.respond(
+       HttpStatusCode.OK,
+         GoogleAuthUrlResponse(authurl = authUrl)
+     )
+
+   } catch (e: Exception) {
+     call.respond(
+       HttpStatusCode.InternalServerError,
+       mapOf("error" to "Error generando URL: ${e.message}")
+     )
+   }
+ }
+
+
 }

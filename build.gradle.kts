@@ -51,4 +51,13 @@ dependencies {
     implementation("org.mindrot:jbcrypt:0.4")
 
     implementation("com.mysql:mysql-connector-j:8.3.0")
+
+    //para leer el archivo () automaticamente
+    implementation("io.github.cdimascio:dotenv-kotlin:6.4.1")
+
+    // Cliente HTTP para hacer peticiones a Google
+    implementation("io.ktor:ktor-client-core:2.3.7")
+    implementation("io.ktor:ktor-client-cio:2.3.7")
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.7")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.7")
 }
