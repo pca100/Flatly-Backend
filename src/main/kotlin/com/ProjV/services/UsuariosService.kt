@@ -17,12 +17,12 @@ object UsuariosService {
 
         // 2. Creamos el DTO (El ID es nulo porque lo genera la DB)
         val nuevoUser = UsuariosDTO(
-            id = null,
+            role = Role.STUDENT,
             name = req.name,
             email = req.email,
             password_hash = PasswordManager.hash(req.password),
-            role = Role.STUDENT,
-            created_at = LocalDateTime.now()
+            created_at = LocalDateTime.now(),
+            googleid = String()
         )
 
         // 3. Insertamos y recuperamos el ID generado

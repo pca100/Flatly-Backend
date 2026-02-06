@@ -37,13 +37,14 @@ fun Application.module() {
         e.printStackTrace()
     }
 
-    configureSerialization() 
-    configureSecurity()      
-    configureRouting()
-
-    // AÑADIR ESTAS 3 LÍNEAS AL PRINCIPIO
     val googleClientId = environment.config.property("google.clientId").getString()
     val googleClientSecret = environment.config.property("google.clientSecret").getString()
     val googleRedirectUri = environment.config.property("google.redirectUri").getString()
+
+    configureSerialization()
+    configureSecurity()
+    configureRouting()
+
+    // AÑADIR ESTAS 3 LÍNEAS AL PRINCIPIO
 
 }

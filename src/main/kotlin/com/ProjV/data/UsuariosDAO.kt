@@ -2,12 +2,9 @@ package com.ProjV.data
 
 import com.ProjV.domain.UsuariosDTO
 import com.ProjV.domain.request.ActualizarUsuarioRequest
-import com.ProjV.routes.googleClientId
-import com.ProjV.security.PasswordManager
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
-import java.time.LocalDateTime
 
 object UsuariosDAO {
 
@@ -21,7 +18,7 @@ object UsuariosDAO {
         created_at = this[Usuarios.createdUserAt],
         phone = this[Usuarios.phone],
         avatarUrl = this[Usuarios.avatarUrl],
-        //googleid = this[Usuarios.googleid]
+        googleid = this[Usuarios.googleid]
     )
 
     fun insertar(u: UsuariosDTO): Long = transaction {

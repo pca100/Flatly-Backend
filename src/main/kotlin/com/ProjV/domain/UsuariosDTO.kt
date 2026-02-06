@@ -15,5 +15,6 @@ data class UsuariosDTO(
     val created_at: LocalDateTime,
 
     val phone: String? = null,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    val googleid: String?
 )
