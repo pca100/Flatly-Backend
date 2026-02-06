@@ -22,7 +22,7 @@ object UsuariosService {
             email = req.email,
             password_hash = PasswordManager.hash(req.password),
             created_at = LocalDateTime.now(),
-            googleid = String()
+            googleid = null
         )
 
         // 3. Insertamos y recuperamos el ID generado
@@ -30,14 +30,34 @@ object UsuariosService {
         return nuevoUser.copy(id = generadoId)
     }
 
+    /**
+     * Registra un usuario que viene de Google OAuth
+     * No necesita contraseña porque se autentica con Google
+     */
+    fun registrarUsuarioGoogle(usuario: UsuariosDTO): Long {
+        // Verificar si ya existe
+        if (UsuariosDAO.seleccionarPorEmail(usuario.email) != null) return -1
+
+        return UsuariosDAO.insertar(usuario)
+    }
+
     fun login(req: LoginRequest): UsuariosDTO? {
         val user = UsuariosDAO.seleccionarPorEmail(req.email) ?: return null
+
+        // Si el usuario tiene googleId y no password, no puede hacer login normal
+        if (user.googleid != null && user.password_hash.isEmpty()) {
+            println("⚠️ Usuario de Google intentando login normal: ${user.email}")
+            return null
+        }
+
         return if (PasswordManager.verify(req.password, user.password_hash)) user else null
     }
 
     fun listarUsuarios(): List<UsuariosDTO> = UsuariosDAO.seleccionarTodos()
 
     fun buscarPorId(id: Long): UsuariosDTO? = UsuariosDAO.seleccionarPorId(id)
+
+    fun buscarPorEmail(email: String): UsuariosDTO? = UsuariosDAO.seleccionarPorEmail(email)
 
     fun actualizarUsuario(email: String, req: ActualizarUsuarioRequest): Int {
         return UsuariosDAO.actualizarPerfil(email, req)

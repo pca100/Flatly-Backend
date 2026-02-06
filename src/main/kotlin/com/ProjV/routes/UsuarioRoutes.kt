@@ -1,6 +1,8 @@
 package com.ProjV.routes
 
 import com.ProjV.data.GoogleAuthUrlResponse
+import com.ProjV.data.GoogleTokenResponse
+import com.ProjV.data.GoogleUserInfo
 import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.services.UsuariosService
@@ -13,12 +15,21 @@ import com.ProjV.domain.UserSession
 import com.ProjV.domain.request.ActualizarUsuarioRequest
 import io.ktor.server.auth.authenticate
 import java.net.URLEncoder
+import io.ktor.client.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.client.call.body
+import kotlinx.serialization.json.Json
+import com.ProjV.domain.UsuariosDTO
+import com.ProjV.data.Role
+import java.time.LocalDateTime
 
-lateinit var googleClientId: String
-lateinit var googleClientSecret: String
-lateinit var googleRedirectUri: String
-
-fun Route.usuarioRouting() {
+fun Route.usuarioRouting(
+    googleClientId: String,
+    googleClientSecret: String,
+    googleRedirectUri: String,
+    httpClient: HttpClient
+) {
     /**
      * the controler call the service
      */
@@ -86,6 +97,159 @@ fun Route.usuarioRouting() {
             get("/logout") {
                 call.sessions.clear<UserSession>()
                 call.respondText("Sesión cerrada correctamente.")
+            }
+
+            // ========================================
+            // AUTENTICACIÓN CON GOOGLE OAUTH 2.0
+            // ========================================
+
+            /**
+             * GET /users/auth/google/url
+             * Genera la URL para redirigir al usuario a Google OAuth
+             */
+            get("/google/url") {
+                try {
+                    // Construir la URL de Google OAuth
+                    val authUrl = buildString {
+                        append("https://accounts.google.com/o/oauth2/v2/auth?")
+                        append("client_id=$googleClientId")
+                        append("&redirect_uri=${URLEncoder.encode(googleRedirectUri, "UTF-8")}")
+                        append("&response_type=code")
+                        append("&scope=${URLEncoder.encode("openid email profile", "UTF-8")}")
+                        append("&access_type=offline")
+                    }
+
+                    println("✅ URL de Google generada: $authUrl")
+
+                    // Responder con la URL
+                    call.respond(
+                        HttpStatusCode.OK,
+                        GoogleAuthUrlResponse(authurl = authUrl)
+                    )
+
+                } catch (e: Exception) {
+                    println("❌ Error generando URL: ${e.message}")
+                    call.respond(
+                        HttpStatusCode.InternalServerError,
+                        mapOf("error" to "Error generando URL: ${e.message}")
+                    )
+                }
+            }
+
+            /**
+             * GET /users/auth/google/callback
+             * Google redirige aquí con el código de autorización
+             */
+            get("/google/callback") {
+                try {
+                    // 1. Obtener el código de autorización de Google
+                    val code = call.request.queryParameters["code"]
+                        ?: return@get call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to "No se recibió el código de autorización")
+                        )
+
+                    println("📩 Código recibido de Google: ${code.take(20)}...")
+
+                    // 2. Intercambiar el código por un access token
+                    val tokenResponse = httpClient.post("https://oauth2.googleapis.com/token") {
+                        header(HttpHeaders.ContentType, ContentType.Application.FormUrlEncoded)
+                        setBody(
+                            listOf(
+                                "code" to code,
+                                "client_id" to googleClientId,
+                                "client_secret" to googleClientSecret,
+                                "redirect_uri" to googleRedirectUri,
+                                "grant_type" to "authorization_code"
+                            ).formUrlEncode()
+                        )
+                    }
+
+                    if (!tokenResponse.status.isSuccess()) {
+                        val errorBody = tokenResponse.bodyAsText()
+                        println("❌ Error obteniendo token: ${tokenResponse.status} - $errorBody")
+                        return@get call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to "Error obteniendo token de Google: $errorBody")
+                        )
+                    }
+
+                    val tokenData = tokenResponse.body<GoogleTokenResponse>()
+                    println("✅ Access token obtenido: ${tokenData.accesstoken.take(20)}...")
+
+                    // 3. Usar el token para obtener información del usuario
+                    val userInfoResponse = httpClient.get("https://www.googleapis.com/oauth2/v2/userinfo") {
+                        header(HttpHeaders.Authorization, "Bearer ${tokenData.accesstoken}")
+                    }
+
+                    if (!userInfoResponse.status.isSuccess()) {
+                        val errorBody = userInfoResponse.bodyAsText()
+                        println("❌ Error obteniendo info de usuario: ${userInfoResponse.status} - $errorBody")
+                        return@get call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to "Error obteniendo información del usuario")
+                        )
+                    }
+
+                    val googleUser = userInfoResponse.body<GoogleUserInfo>()
+                    println("✅ Usuario de Google: ${googleUser.email}")
+
+                    // 4. Verificar si el usuario ya existe en nuestra DB
+                    val usuarioExistente = service.buscarPorEmail(googleUser.email)
+
+                    val usuario = if (usuarioExistente != null) {
+                        // Usuario existente - solo actualizamos avatar si hace falta
+                        println("👤 Usuario existente encontrado: ${usuarioExistente.email}")
+                        usuarioExistente
+                    } else {
+                        // Usuario nuevo - lo creamos
+                        println("➕ Creando nuevo usuario desde Google...")
+                        val nuevoUsuario = UsuariosDTO(
+                            id = null,
+                            role = Role.STUDENT, // Por defecto son estudiantes
+                            name = googleUser.name,
+                            email = googleUser.email,
+                            password_hash = "", // No tiene contraseña normal
+                            created_at = LocalDateTime.now(),
+                            phone = null,
+                            avatarUrl = googleUser.picture,
+                            googleid = googleUser.id
+                        )
+
+                        // Insertamos el usuario
+                        val idGenerado = service.registrarUsuarioGoogle(nuevoUsuario)
+                        if (idGenerado == -1L) {
+                            return@get call.respond(
+                                HttpStatusCode.InternalServerError,
+                                mapOf("error" to "Error al crear usuario")
+                            )
+                        }
+
+                        nuevoUsuario.copy(id = idGenerado)
+                    }
+
+                    // 5. Crear sesión
+                    call.sessions.set(
+                        UserSession(
+                            email = usuario.email,
+                            id = usuario.id!!,
+                            role = usuario.role
+                        )
+                    )
+
+                    println("✅ Sesión creada para: ${usuario.email}")
+
+                    // 6. Redirigir al frontend (ajusta la URL según tu app)
+                    call.respondRedirect("http://localhost:3000/dashboard?login=success")
+
+                } catch (e: Exception) {
+                    println("❌ Error en callback de Google: ${e.message}")
+                    e.printStackTrace()
+                    call.respond(
+                        HttpStatusCode.InternalServerError,
+                        mapOf("error" to "Error en autenticación con Google: ${e.message}")
+                    )
+                }
             }
         }
 
@@ -167,37 +331,4 @@ fun Route.usuarioRouting() {
             }
         }
     }
-
-
-
-
-
-
- get("/google/url") {
-   try {
-     // Construir la URL de Google OAuth
-     val authUrl = buildString {
-       append("https://accounts.google.com/o/oauth2/v2/auth?")
-       append("clientid=$googleClientId")
-       append("&redirecturi=${URLEncoder.encode(googleRedirectUri, "UTF-8")}")
-       append("&responsetype=code")
-       append("&scope=${URLEncoder.encode("openid email profile", "UTF-8")}")
-       append("&accesstype=offline")
-     }
-
-     // Responder con la URL
-     call.respond(
-       HttpStatusCode.OK,
-         GoogleAuthUrlResponse(authurl = authUrl)
-     )
-
-   } catch (e: Exception) {
-     call.respond(
-       HttpStatusCode.InternalServerError,
-       mapOf("error" to "Error generando URL: ${e.message}")
-     )
-   }
- }
-
-
 }
