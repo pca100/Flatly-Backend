@@ -11,42 +11,40 @@ import java.time.LocalDateTime
 
 object UsuariosService {
 
+    /**
+     * Register a new user
+     */
     fun register(req: RegisterRequest): UsuariosDTO? {
-        // 1. Verificamos si ya existe
+        // 1. Check if already exists
         if (UsuariosDAO.seleccionarPorEmail(req.email) != null) return null
 
-        // 2. Creamos el DTO (El ID es nulo porque lo genera la DB)
+        // 2. Create the DTO
         val nuevoUser = UsuariosDTO(
             role = Role.STUDENT,
             name = req.name,
             email = req.email,
-            password_hash = PasswordManager.hash(req.password),
-            created_at = LocalDateTime.now(),
-            googleid = null
+            password_hash = if (req.password.isNotEmpty()) {
+                PasswordManager.hash(req.password)
+            } else {
+                "" // For Firebase users without local password
+            },
+            created_at = LocalDateTime.now()
         )
 
-        // 3. Insertamos y recuperamos el ID generado
+        // 3. Insert and retrieve generated ID
         val generadoId = UsuariosDAO.insertar(nuevoUser)
         return nuevoUser.copy(id = generadoId)
     }
 
     /**
-     * Registra un usuario que viene de Google OAuth
-     * No necesita contraseña porque se autentica con Google
+     * Login with email and password
      */
-    fun registrarUsuarioGoogle(usuario: UsuariosDTO): Long {
-        // Verificar si ya existe
-        if (UsuariosDAO.seleccionarPorEmail(usuario.email) != null) return -1
-
-        return UsuariosDAO.insertar(usuario)
-    }
-
     fun login(req: LoginRequest): UsuariosDTO? {
         val user = UsuariosDAO.seleccionarPorEmail(req.email) ?: return null
 
-        // Si el usuario tiene googleId y no password, no puede hacer login normal
-        if (user.googleid != null && user.password_hash.isEmpty()) {
-            println("⚠️ Usuario de Google intentando login normal: ${user.email}")
+        // If user has no password (comes from Firebase), can't do traditional login
+        if (user.password_hash.isEmpty()) {
+            println("⚠️ Firebase user attempting traditional login: ${user.email}")
             return null
         }
 

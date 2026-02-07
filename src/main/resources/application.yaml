@@ -4,9 +4,3 @@ ktor:
       - com.ProjV.ApplicationKt.module
   deployment:
     port: 8080
-
-
-google:
-  clientId: "1066173001699-gk3c09nqnkulb94linbu1egmmm7jlciu.apps.googleusercontent.com"
-  clientSecret: "${OAUTH_CLIENT_SECRET}"}"
-  redirectUri: "http://localhost:8080/users/auth/google/callback"

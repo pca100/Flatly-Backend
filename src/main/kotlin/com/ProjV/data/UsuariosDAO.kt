@@ -8,7 +8,6 @@ import org.jetbrains.exposed.sql.transactions.transaction
 
 object UsuariosDAO {
 
-    // Esta función debe estar aquí, dentro del object pero fuera de otras funciones
     fun ResultRow.toUsuariosDTO() = UsuariosDTO(
         id = this[Usuarios.id],
         role = this[Usuarios.role],
@@ -17,8 +16,7 @@ object UsuariosDAO {
         password_hash = this[Usuarios.password],
         created_at = this[Usuarios.createdUserAt],
         phone = this[Usuarios.phone],
-        avatarUrl = this[Usuarios.avatarUrl],
-        googleid = this[Usuarios.googleid]
+        avatarUrl = this[Usuarios.avatarUrl]
     )
 
     fun insertar(u: UsuariosDTO): Long = transaction {
@@ -28,6 +26,8 @@ object UsuariosDAO {
             it[password] = u.password_hash
             it[role] = u.role
             it[createdUserAt] = u.created_at
+            it[phone] = u.phone
+            it[avatarUrl] = u.avatarUrl
         } get Usuarios.id
     }
 
