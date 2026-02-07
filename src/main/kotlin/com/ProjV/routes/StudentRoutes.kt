@@ -1,6 +1,6 @@
 package com.ProjV.routes
 
-import com.ProjV.plugins.requireStudentRole
+import com.ProjV.plugins.*
 import com.ProjV.services.HogaresService
 import io.ktor.http.*
 import io.ktor.server.auth.*
@@ -27,22 +27,37 @@ fun Route.studentRouting() {
             /**
              * POST /students/households/join
              * Solicitud para unirse a un hogar
+             * YA NO NECESITAS ENVIAR userId - se obtiene de la sesión
              */
             post("/households/join") {
-                // Validar que el usuario tenga rol STUDENT
+                // Validar rol de estudiante
                 val session = call.requireStudentRole() ?: return@post
+
+                // Obtener ID de usuario desde la sesión (sin parámetros en URL)
+                val userId = call.requireUserId() ?: return@post
 
                 val request = call.receive<JoinHouseholdRequest>()
 
                 try {
+                    // Verificar que el hogar existe
+                    val hogar = HogaresService.buscarHogarPorId(request.householdId)
+
+                    if (hogar == null) {
+                        return@post call.respond(
+                            HttpStatusCode.NotFound,
+                            mapOf("error" to "Hogar no encontrado")
+                        )
+                    }
+
                     // Agregar al estudiante al hogar
-                    HogaresService.addMember(request.householdId, session.id!!)
+                    HogaresService.addMember(request.householdId, userId)
 
                     call.respond(
                         HttpStatusCode.Created,
                         mapOf(
                             "message" to "Te has unido al hogar exitosamente",
-                            "householdId" to request.householdId
+                            "householdId" to request.householdId,
+                            "householdName" to hogar.name
                         )
                     )
                 } catch (e: Exception) {
@@ -56,12 +71,14 @@ fun Route.studentRouting() {
             /**
              * GET /students/households
              * Obtener todos los hogares a los que pertenece el estudiante
+             * YA NO NECESITAS ENVIAR userId
              */
             get("/households") {
                 val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
 
                 try {
-                    val householdIds = HogaresService.getUserHouseholds(session.id!!)
+                    val householdIds = HogaresService.getUserHouseholds(userId)
                     val households = householdIds.mapNotNull {
                         HogaresService.buscarHogarPorId(it)
                     }
@@ -76,11 +93,63 @@ fun Route.studentRouting() {
             }
 
             /**
+             * GET /students/households/{id}
+             * Obtener detalles de un hogar específico
+             */
+            get("/households/{id}") {
+                val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
+
+                val householdId = call.parameters["id"]?.toLongOrNull()
+                    ?: return@get call.respond(
+                        HttpStatusCode.BadRequest,
+                        mapOf("error" to "ID de hogar inválido")
+                    )
+
+                try {
+                    val hogar = HogaresService.buscarHogarPorId(householdId)
+
+                    if (hogar == null) {
+                        return@get call.respond(
+                            HttpStatusCode.NotFound,
+                            mapOf("error" to "Hogar no encontrado")
+                        )
+                    }
+
+                    // Verificar que el usuario pertenece a este hogar
+                    val miembros = HogaresService.getMembers(householdId)
+                    val esMiembro = miembros.any { it.id == userId }
+
+                    if (!esMiembro) {
+                        return@get call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No perteneces a este hogar")
+                        )
+                    }
+
+                    // Devolver información del hogar con sus miembros
+                    call.respond(
+                        HttpStatusCode.OK,
+                        mapOf(
+                            "household" to hogar,
+                            "members" to miembros.map { it.copy(password_hash = "***HIDDEN***") }
+                        )
+                    )
+                } catch (e: Exception) {
+                    call.respond(
+                        HttpStatusCode.InternalServerError,
+                        mapOf("error" to "Error al obtener hogar")
+                    )
+                }
+            }
+
+            /**
              * DELETE /students/households/{id}/leave
              * Salir de un hogar
              */
             delete("/households/{id}/leave") {
                 val session = call.requireStudentRole() ?: return@delete
+                val userId = call.requireUserId() ?: return@delete
 
                 val householdId = call.parameters["id"]?.toLongOrNull()
                     ?: return@delete call.respond(
@@ -89,7 +158,7 @@ fun Route.studentRouting() {
                     )
 
                 try {
-                    HogaresService.removeMember(householdId, session.id!!)
+                    HogaresService.removeMember(householdId, userId)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -109,6 +178,7 @@ fun Route.studentRouting() {
              */
             post("/bills/pay") {
                 val session = call.requireStudentRole() ?: return@post
+                val userId = call.requireUserId() ?: return@post
 
                 val request = call.receive<PayBillRequest>()
 
@@ -117,6 +187,7 @@ fun Route.studentRouting() {
                     HttpStatusCode.NotImplemented,
                     mapOf(
                         "message" to "Funcionalidad de pago en desarrollo",
+                        "userId" to userId,
                         "billId" to request.billId,
                         "amount" to request.amount
                     )
@@ -129,11 +200,40 @@ fun Route.studentRouting() {
              */
             get("/bills") {
                 val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
 
                 // TODO: Implementar obtención de facturas por usuario
                 call.respond(
                     HttpStatusCode.NotImplemented,
-                    mapOf("message" to "Funcionalidad en desarrollo")
+                    mapOf(
+                        "message" to "Funcionalidad en desarrollo",
+                        "userId" to userId
+                    )
+                )
+            }
+
+            /**
+             * GET /students/bills/{id}
+             * Obtener detalles de una factura específica
+             */
+            get("/bills/{id}") {
+                val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
+
+                val billId = call.parameters["id"]?.toLongOrNull()
+                    ?: return@get call.respond(
+                        HttpStatusCode.BadRequest,
+                        mapOf("error" to "ID de factura inválido")
+                    )
+
+                // TODO: Implementar obtención de factura con verificación de permisos
+                call.respond(
+                    HttpStatusCode.NotImplemented,
+                    mapOf(
+                        "message" to "Funcionalidad en desarrollo",
+                        "billId" to billId,
+                        "userId" to userId
+                    )
                 )
             }
 
@@ -143,13 +243,40 @@ fun Route.studentRouting() {
              */
             get("/expenses/summary") {
                 val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
 
                 // TODO: Implementar resumen de gastos
                 call.respond(
                     HttpStatusCode.NotImplemented,
                     mapOf(
                         "message" to "Resumen de gastos en desarrollo",
-                        "userId" to session.id
+                        "userId" to userId
+                    )
+                )
+            }
+
+            /**
+             * GET /students/expenses/history
+             * Obtener historial de gastos del estudiante
+             * Parámetros opcionales: ?year=2024&month=1
+             */
+            get("/expenses/history") {
+                val session = call.requireStudentRole() ?: return@get
+                val userId = call.requireUserId() ?: return@get
+
+                val year = call.request.queryParameters["year"]?.toIntOrNull()
+                val month = call.request.queryParameters["month"]?.toIntOrNull()
+
+                // TODO: Implementar historial de gastos con filtros
+                call.respond(
+                    HttpStatusCode.NotImplemented,
+                    mapOf(
+                        "message" to "Historial en desarrollo",
+                        "userId" to userId,
+                        "filters" to mapOf(
+                            "year" to year,
+                            "month" to month
+                        )
                     )
                 )
             }
