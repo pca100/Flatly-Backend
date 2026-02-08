@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 object FirebaseConfig {
     // Obtener de Firebase Console -> Project Settings -> Service Accounts
-    const val PROJECT_ID = "tu-proyecto-firebase"
+    const val PROJECT_ID = "flutter-chat-pca"
     const val SERVICE_ACCOUNT_JSON_PATH = "/path/to/serviceAccountKey.json"
 
     // Configuración OAuth 2.0 de Firebase (para Google Sign-In)
@@ -17,7 +17,7 @@ object FirebaseConfig {
 
     // URLs de Firebase
     const val FIREBASE_AUTH_URL = "https://identitytoolkit.googleapis.com/v1"
-    const val FIREBASE_API_KEY = "tu-api-key"
+    const val FIREBASE_API_KEY = "REDACTED_FIREBASE_KEY"
 }
 
 /**
