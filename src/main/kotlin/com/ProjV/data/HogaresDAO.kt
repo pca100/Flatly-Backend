@@ -18,7 +18,7 @@ object HogaresDAO {
         householdsCreatedAt = this[Hogares.householdsCreatedAt],
 
     )
-    fun insertarHogares(h: HogaresDTO) = transaction {
+    fun insertarHogar(h: HogaresDTO) = transaction {
         Hogares.insert {
             it[name] = h.name
             it[createdBy] = h.createdBy

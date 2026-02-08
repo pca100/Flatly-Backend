@@ -4,6 +4,7 @@ import com.ProjV.data.HogaresDAO
 import com.ProjV.domain.HogaresDTO
 import kotlin.collections.any
 import com.ProjV.data.HouseholdMemberDAO
+import com.ProjV.data.UsuariosDAO
 
 /**
  * Capa de Servicio: Aquí reside la lógica de negocio.
@@ -29,7 +30,7 @@ object HogaresService {
      * Lógica para crear un Hogar.
      * Aquí podríamos verificar si el alguien ya ha registrado ese piso antes.
      */
-    /*
+
     //recordatorio necesitamos aplicar la conexion con la verificacion de vivienda
     fun registrarHogar(Hogar: HogaresDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si el id ya está en la lista
@@ -39,7 +40,6 @@ object HogaresService {
         return HogaresDAO.insertarHogar(Hogar)
     }
 
-     */
 
     /**
      * Valida las credenciales de un prpiedad.
