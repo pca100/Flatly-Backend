@@ -4,20 +4,17 @@ import kotlinx.serialization.Serializable
 
 /**
  * Configuración de Firebase
- * Estas constantes deben provenir de tu proyecto Firebase Console
+ * IMPORTANTE: Reemplaza estos valores con los de tu proyecto Firebase
  */
 object FirebaseConfig {
-    // Obtener de Firebase Console -> Project Settings -> Service Accounts
-    const val PROJECT_ID = "flutter-chat-pca"
-    const val SERVICE_ACCOUNT_JSON_PATH = "/path/to/serviceAccountKey.json"
-
-    // Configuración OAuth 2.0 de Firebase (para Google Sign-In)
-    const val GOOGLE_CLIENT_ID = "tu-client-id.apps.googleusercontent.com"
-    const val GOOGLE_CLIENT_SECRET = "tu-client-secret"
-
-    // URLs de Firebase
-    const val FIREBASE_AUTH_URL = "https://identitytoolkit.googleapis.com/v1"
+    // Obtener de Firebase Console -> Project Settings -> General -> Web API Key
     const val FIREBASE_API_KEY = "REDACTED_FIREBASE_KEY"
+
+    // Tu Project ID de Firebase
+    const val PROJECT_ID = "flutter-chat-pca"
+
+    // URL base de Firebase Authentication REST API
+    const val FIREBASE_AUTH_URL = "https://identitytoolkit.googleapis.com/v1"
 }
 
 /**
@@ -25,7 +22,7 @@ object FirebaseConfig {
  */
 @Serializable
 data class FirebaseTokenRequest(
-    val idToken: String  // Token que envía el frontend después de autenticarse
+    val idToken: String
 )
 
 /**

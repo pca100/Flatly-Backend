@@ -51,7 +51,12 @@ dependencies {
     // 7. ENVIRONMENT VARIABLES
     implementation("io.github.cdimascio:dotenv-kotlin:6.4.1")
 
-    // 8. TESTING
+    // 8. KTOR CLIENT (para llamadas HTTP a Firebase)
+    implementation("io.ktor:ktor-client-core:$ktor_version")
+    implementation("io.ktor:ktor-client-cio:$ktor_version")
+    implementation("io.ktor:ktor-client-content-negotiation:$ktor_version")
+
+    // 9. TESTING
     testImplementation("io.ktor:ktor-server-test-host")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version")
 }
