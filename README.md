@@ -123,26 +123,23 @@ El despliegue se gestiona mediante dos contenedores:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    Docker Compose                       │
+│                    Docker Compose                        │
 ├─────────────────────────────────────────────────────────┤
-│                                                         │
-│  ┌──────────────────┐         ┌──────────────────┐      │
-│  │   api-backend    │────────▶│    mysql_db      │      │
-│  │   (Ktor Server)  │         │   (MySQL 8.0)    │      │
-│  │   Port: 8080     │         │   Port: 3306     │      │
-│  └──────────────────┘         └──────────────────┘      │
-│         │                              │                │
-│         │                              │                │
-│         └──────────────────────────────┘                │
-│              Network: app_network                       │
-│                                                         │
+│                                                           │
+│  ┌──────────────────┐         ┌──────────────────┐     │
+│  │   api-backend    │────────▶│    mysql_db      │     │
+│  │   (Ktor Server)  │         │   (MySQL 8.0)    │     │
+│  │   Port: 8080     │         │   Port: 3306     │     │
+│  └──────────────────┘         └──────────────────┘     │
+│         │                              │                 │
+│         │                              │                 │
+│         └──────────────────────────────┘                 │
+│              Network: app_network                        │
+│                                                           │
 └─────────────────────────────────────────────────────────┘
-                        │
-                        ▼
-                   Radmin VPN 
-                        │
-                        ▼
-                Frontend (Flutter) 
+         │                              │
+         ▼                              ▼
+    Frontend (Flutter)          Radmin VPN Testing
 ```
 
 ### Conexión mediante Radmin VPN
@@ -451,7 +448,7 @@ Todas las rutas requieren una sesión activa mediante Cookie (`USER_SESSION`) a 
 | POST | `/users/auth/login` | `{"email", "password"}` | Login tradicional con contraseña |
 | POST | `/users/auth/firebase` | `{"idToken": "<TOKEN>"}` | Login social (Google/Apple) mediante Firebase |
 | GET | `/users/auth/session` | — | Verifica si existe una sesión activa |
-| GET | `/users/logout` | — | Cierra sesión y elimina la Cookie |
+| GET | `/users/auth/logout` | — | Cierra sesión y elimina la Cookie |
 
 #### Ejemplo: Registro
 ```bash
@@ -720,6 +717,628 @@ Ejemplo de error 403:
 
 ---
 
+## 🎯 Funcionalidades Clave y Decisiones de Diseño
+
+### 🔐 Sistema de Autenticación Dual
+
+El backend implementa **dos sistemas de autenticación** que pueden coexistir:
+
+#### 1. Autenticación Tradicional (Email + Contraseña)
+```kotlin
+// Registro tradicional
+POST /users/auth/register
+{
+  "email": "usuario@ejemplo.com",
+  "password": "********",
+  "name": "Juan Pérez"
+}
+
+// Login tradicional
+POST /users/auth/login
+{
+  "email": "usuario@ejemplo.com",
+  "password": "********"
+}
+```
+
+#### 2. Autenticación con Firebase (Login Social)
+```kotlin
+// Login con Google/Apple/Facebook
+POST /users/auth/firebase
+{
+  "idToken": "<TOKEN>" // Token de Firebase
+}
+```
+
+**¿Por qué esta decisión?**
+- Ofrecer **flexibilidad** a los usuarios: pueden registrarse con email tradicional o usar sus cuentas sociales
+- Los usuarios de Firebase **no tienen contraseña local** (campo `password_hash` vacío)
+- El sistema detecta automáticamente qué tipo de autenticación usar
+
+**Implementación:**
+```kotlin
+// En UsuariosService.kt
+fun login(req: LoginRequest): UsuariosDTO? {
+    val user = UsuariosDAO.seleccionarPorEmail(req.email) ?: return null
+
+    // Si el usuario viene de Firebase, no puede hacer login tradicional
+    if (user.password_hash.isEmpty()) {
+        println("⚠️ Firebase user attempting traditional login: ${user.email}")
+        return null
+    }
+
+    return if (PasswordManager.verify(req.password, user.password_hash)) 
+        user 
+    else 
+        null
+}
+```
+
+---
+
+### 🔒 Seguridad de Contraseñas con BCrypt
+
+**¿Por qué BCrypt?**
+- **Nunca** se almacenan contraseñas en texto plano
+- BCrypt usa **salt automático** para prevenir ataques de rainbow tables
+- **Resistente a fuerza bruta** gracias a su lentitud intencional
+
+**Implementación:**
+```kotlin
+// En PasswordManager.kt
+object PasswordManager {
+    fun hash(password: String): String = 
+        BCrypt.hashpw(password, BCrypt.gensalt())
+
+    fun verify(password: String, hashed: String): Boolean = 
+        BCrypt.checkpw(password, hashed)
+}
+```
+
+**Flujo de registro:**
+```
+Usuario envía → "password123"
+     ↓
+BCrypt hashea → "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
+     ↓
+Se guarda en BD → password_hash (irreversible)
+```
+
+**Ejemplo de uso:**
+```kotlin
+// Al registrar
+val nuevoUser = UsuariosDTO(
+    email = req.email,
+    password_hash = if (req.password.isNotEmpty()) {
+        PasswordManager.hash(req.password) // ← Aquí se hashea
+    } else {
+        "" // Para usuarios de Firebase
+    },
+    // ... otros campos
+)
+```
+
+---
+
+### 🚫 Ocultación de Contraseñas en Respuestas
+
+**Problema:** Nunca se deben devolver contraseñas hasheadas al cliente, ni siquiera en formato cifrado.
+
+**Solución:** Todas las respuestas que devuelven usuarios **ocultan automáticamente** el campo `password_hash`.
+
+**Implementación:**
+```kotlin
+// En UsuarioRoutes.kt - Ejemplo GET /users
+get {
+    val list = service.listarUsuarios()
+    call.respond(
+        list.map { it.copy(password_hash = "***HIDDEN***") } // ← Ocultación
+    )
+}
+
+// Otro ejemplo - GET /users/me
+get("/me") {
+    val usuario = service.buscarPorId(userId)
+    if (usuario != null) {
+        call.respond(usuario.copy(password_hash = "***HIDDEN***")) // ← Ocultación
+    }
+}
+```
+
+**Resultado:**
+```json
+{
+  "id": 1,
+  "role": "STUDENT",
+  "name": "Juan Pérez",
+  "email": "usuario@ejemplo.com",
+  "password_hash": "***HIDDEN***", // ← Nunca el hash real
+  "created_at": "2026-02-09T10:30:00"
+}
+```
+
+---
+
+### 🎭 Sistema de Roles y Autorización (RBAC)
+
+**Roles disponibles:**
+```kotlin
+enum class Role {
+    STUDENT,   // Estudiantes que buscan piso
+    OWNER,     // Propietarios que publican pisos
+    ADMIN      // Administradores del sistema
+}
+```
+
+**Control de Acceso por Ruta:**
+
+| Rol | Rutas Permitidas |
+|-----|------------------|
+| **STUDENT** | `/students/*`, `/users/me` |
+| **OWNER** | `/owners/*`, `/users/me` |
+| **ADMIN** | `/admin/*`, todas las demás |
+
+**Implementación con Extensions:**
+```kotlin
+// En Authorization.kt
+suspend fun ApplicationCall.requireStudentRole(): UserSession? {
+    return requireRole(Role.STUDENT)
+}
+
+suspend fun ApplicationCall.requireOwnerRole(): UserSession? {
+    return requireRole(Role.OWNER)
+}
+
+suspend fun ApplicationCall.requireAdminRole(): UserSession? {
+    return requireRole(Role.ADMIN)
+}
+
+// Uso en rutas
+route("/students") {
+    post("/households/join") {
+        val session = call.requireStudentRole() ?: return@post
+        // Solo continúa si el usuario es STUDENT
+    }
+}
+```
+
+**Respuesta de error si no tiene permisos:**
+```json
+{
+  "error": "No tienes permisos suficientes para acceder a este recurso",
+  "required_roles": ["OWNER"],
+  "your_role": "STUDENT"
+}
+```
+
+---
+
+### 🍪 Gestión de Sesiones con Cookies
+
+**¿Por qué Cookies en lugar de JWT?**
+- **Más seguro** contra XSS (la cookie es HttpOnly)
+- **Más simple** de implementar en Ktor
+- **Automático** - el navegador las envía automáticamente
+
+**Configuración:**
+```kotlin
+// En Security.kt
+install(Sessions) {
+    cookie<UserSession>("USER_SESSION") {
+        cookie.path = "/"
+        cookie.maxAgeInSeconds = 86400  // 24 horas
+    }
+}
+```
+
+**Estructura de la Sesión:**
+```kotlin
+@Serializable
+data class UserSession(
+    val email: String,
+    val id: Long? = null,
+    val role: Role
+)
+```
+
+**Flujo de autenticación:**
+```
+1. Usuario hace login → POST /users/auth/login
+2. Backend valida credenciales
+3. Backend crea sesión → call.sessions.set(UserSession(...))
+4. Cookie se envía automáticamente → Set-Cookie: USER_SESSION=...
+5. Todas las peticiones futuras incluyen la cookie automáticamente
+```
+
+---
+
+### 🔍 Extensions Helpers para Simplificar Código
+
+Para evitar repetir código, se crearon **extensions** útiles:
+
+```kotlin
+// En SessionExtensions.kt
+
+// Obtener ID del usuario actual o responder con error
+suspend fun ApplicationCall.requireUserId(): Long? {
+    val session = requireSession() ?: return null
+    val userId = session.id
+
+    if (userId == null) {
+        respond(HttpStatusCode.InternalServerError, 
+                mapOf("error" to "Error en la sesión: ID no disponible"))
+        return null
+    }
+
+    return userId
+}
+
+// Verificar que el usuario es propietario de un recurso
+suspend fun ApplicationCall.requireOwnership(resourceOwnerId: Long): Boolean {
+    val userId = requireUserId() ?: return false
+
+    if (userId != resourceOwnerId) {
+        respond(HttpStatusCode.Forbidden,
+                mapOf("error" to "No tienes permisos para acceder a este recurso"))
+        return false
+    }
+
+    return true
+}
+```
+
+**Uso en rutas:**
+```kotlin
+// ANTES (sin extensions):
+post("/me/favorites/{propertyId}") {
+    val session = call.sessions.get<UserSession>()
+    if (session == null) {
+        call.respond(HttpStatusCode.Unauthorized, ...)
+        return@post
+    }
+    val userId = session.id
+    if (userId == null) {
+        call.respond(HttpStatusCode.InternalServerError, ...)
+        return@post
+    }
+    // ... lógica
+}
+
+// DESPUÉS (con extensions):
+post("/me/favorites/{propertyId}") {
+    val userId = call.requireUserId() ?: return@post
+    // ... lógica directamente
+}
+```
+
+**Beneficio:** Código **más limpio, más legible** y sin repeticiones.
+
+---
+
+### 📅 Serialización Personalizada de Fechas
+
+**Problema:** Java `LocalDateTime` no es serializable por defecto con kotlinx.serialization
+
+**Solución:** Serializadores personalizados
+
+```kotlin
+// En LocalDateTimeSerializer.kt
+object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
+    private val formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+    override val descriptor = 
+        PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: LocalDateTime) {
+        encoder.encodeString(value.format(formatter))
+    }
+
+    override fun deserialize(decoder: Decoder): LocalDateTime {
+        return LocalDateTime.parse(decoder.decodeString(), formatter)
+    }
+}
+```
+
+**Uso en DTOs:**
+```kotlin
+@Serializable
+data class UsuariosDTO(
+    val id: Long?,
+    val name: String,
+    @Serializable(with = LocalDateTimeSerializer::class) // ← Aquí se usa
+    val created_at: LocalDateTime
+)
+```
+
+**Resultado en JSON:**
+```json
+{
+  "id": 1,
+  "name": "Juan Pérez",
+  "created_at": "2026-02-09T10:30:00" // ← Formato ISO estándar
+}
+```
+
+---
+
+### 🗄️ Arquitectura en Capas (Clean Architecture)
+
+El proyecto sigue una **separación clara de responsabilidades**:
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    ROUTES LAYER                      │
+│  (UsuarioRoutes, OwnerRoutes, StudentRoutes...)     │
+│  → Maneja HTTP: recibe requests, envía responses    │
+└──────────────────┬──────────────────────────────────┘
+                   ↓
+┌─────────────────────────────────────────────────────┐
+│                   SERVICE LAYER                      │
+│  (UsuariosService, PropiedadesService...)           │
+│  → Lógica de negocio: validaciones, reglas         │
+└──────────────────┬──────────────────────────────────┘
+                   ↓
+┌─────────────────────────────────────────────────────┐
+│                     DAO LAYER                        │
+│  (UsuariosDAO, PropiedadesDAO...)                   │
+│  → Acceso a datos: queries SQL con Exposed         │
+└──────────────────┬──────────────────────────────────┘
+                   ↓
+┌─────────────────────────────────────────────────────┐
+│                   DATABASE LAYER                     │
+│  (MySQL con Exposed ORM)                            │
+└─────────────────────────────────────────────────────┘
+```
+
+**Ejemplo completo:**
+
+```kotlin
+// 1. ROUTE LAYER - UsuarioRoutes.kt
+post("/auth/register") {
+    val registerReq = call.receive<RegisterRequest>()
+    val nuevoUsuario = service.register(registerReq) // ← Llama al Service
+    
+    if (nuevoUsuario != null) {
+        call.respond(HttpStatusCode.Created, nuevoUsuario)
+    } else {
+        call.respond(HttpStatusCode.Conflict, ...)
+    }
+}
+
+// 2. SERVICE LAYER - UsuariosService.kt
+fun register(req: RegisterRequest): UsuariosDTO? {
+    // Validación de negocio
+    if (UsuariosDAO.seleccionarPorEmail(req.email) != null) return null
+    
+    val nuevoUser = UsuariosDTO(
+        email = req.email,
+        password_hash = PasswordManager.hash(req.password),
+        // ...
+    )
+    
+    val id = UsuariosDAO.insertar(nuevoUser) // ← Llama al DAO
+    return nuevoUser.copy(id = id)
+}
+
+// 3. DAO LAYER - UsuariosDAO.kt
+fun insertar(u: UsuariosDTO): Long = transaction {
+    Usuarios.insert {
+        it[nombre] = u.name
+        it[email] = u.email
+        it[password] = u.password_hash
+        // ...
+    } get Usuarios.id
+}
+```
+
+**Ventajas:**
+- **Testeable:** Cada capa se puede probar independientemente
+- **Mantenible:** Cambios en una capa no afectan a las demás
+- **Escalable:** Fácil añadir nuevas funcionalidades
+
+---
+
+### 🔄 Variables de Entorno para Múltiples Entornos
+
+**Problema:** La configuración debe cambiar entre desarrollo local y producción (Docker).
+
+**Solución:** Soporte dual de `.env` y variables de sistema
+
+```kotlin
+// En ConexionDB.kt
+val dotenv = dotenv {
+    ignoreIfMissing = true // No falla si .env no existe (Docker)
+}
+
+object ConexionDB {
+    // Prioridad: System.getenv() > dotenv > default
+    private val HOST = dotenv["DB_HOST"] 
+                    ?: System.getenv("DB_HOST") 
+                    ?: "localhost"
+    
+    private val USER = System.getenv("DB_USER") ?: "dam"
+    private val PASSWORD = System.getenv("DB_PASSWORD") ?: error("DB_PASSWORD no configurada")
+}
+```
+
+**Cómo funciona:**
+```
+DESARROLLO LOCAL:
+  Lee .env → DB_HOST=10.8.0.1
+
+PRODUCCIÓN (Docker):
+  Lee docker-compose.yml → DB_HOST=mysql_db
+  
+TESTS:
+  Usa valores default → DB_HOST=localhost
+```
+
+---
+
+### 🐳 Inicialización Automática de Base de Datos
+
+**El problema de los contenedores nuevos:**
+Cuando Docker levanta MySQL por primera vez, la base de datos está vacía.
+
+**Solución implementada:**
+
+1. **Script SQL automático:**
+```yaml
+# docker-compose.yml
+services:
+  mysql_db:
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # ← Se ejecuta automáticamente
+```
+
+2. **Verificación de esquemas en Kotlin:**
+```kotlin
+// En ConexionDB.kt
+fun conectar() {
+    db = Database.connect(...)
+    
+    transaction(db) {
+        // Crea tablas si no existen
+        SchemaUtils.create(
+            Usuarios,
+            Propiedades,
+            Tags,
+            Hogares,
+            Facturas
+        )
+        
+        // Crea tablas de relación
+        SchemaUtils.create(
+            TagsDePropiedad,
+            Favoritos,
+            HouseholdMembers,
+            BillSplits
+        )
+        
+        SchemaUtils.create(PropertyImages)
+        
+        println("✅ Esquemas verificados/creados correctamente.")
+    }
+}
+```
+
+**Resultado:**
+```
+Primera ejecución:
+  → init.sql crea la BD
+  → SchemaUtils crea tablas si no existen
+  → ✅ Todo listo
+
+Ejecuciones posteriores:
+  → Las tablas ya existen
+  → SchemaUtils no hace nada
+  → ✅ Sin errores
+```
+
+---
+
+### 🚀 Scripts de Despliegue Automatizados
+
+**Para Windows (`actualizar.bat`):**
+```batch
+@echo off
+echo [1/3] Actualizando desde GitHub...
+git pull origin master
+
+echo [2/3] Limpiando Docker...
+docker-compose down
+
+echo [3/3] Compilando y levantando...
+docker-compose up -d --build
+
+if %ERRORLEVEL% NEQ 0 (
+    echo ❌ ERROR: La compilación ha fallado.
+) else (
+    echo ✅ Servidor listo en http://localhost:8080
+)
+pause
+```
+
+**Para Linux/Mac (`deploy.sh`):**
+```bash
+#!/bin/bash
+git pull origin main
+docker-compose up -d --build
+```
+
+**Beneficio:** Un solo comando para actualizar todo el sistema.
+
+---
+
+### 📊 Logging y Debugging Mejorado
+
+**Logs informativos en operaciones críticas:**
+
+```kotlin
+// En UsuarioRoutes.kt
+post("/auth/firebase") {
+    println("🔥 Recibiendo solicitud de autenticación con Firebase...")
+    
+    val verification = FirebaseAuthService.verifyIdToken(request.idToken)
+    
+    if (usuario == null) {
+        println("➕ Creando nuevo usuario desde Firebase: ${firebaseUser.email}")
+    } else {
+        println("✅ Usuario existente de Firebase: ${firebaseUser.email}")
+    }
+    
+    println("✅ Sesión creada para usuario de Firebase: ${usuario.email}")
+}
+
+// En ConexionDB.kt
+fun conectar() {
+    println("✅ Conexión establecida con éxito en $HOST")
+    println("✅ Base de datos respondiendo correctamente")
+}
+```
+
+**Salida de ejemplo:**
+```
+✅ Conexión establecida con éxito en mysql_db
+✅ Base de datos respondiendo correctamente
+✅ Esquemas verificados/creados correctamente.
+Application started in 0.303 seconds.
+Responding at http://0.0.0.0:8080
+🔥 Recibiendo solicitud de autenticación con Firebase...
+➕ Creando nuevo usuario desde Firebase: usuario@gmail.com
+✅ Sesión creada para usuario de Firebase: usuario@gmail.com
+```
+
+---
+
+### 🔗 Relaciones en Base de Datos con CASCADE
+
+**Decisión de diseño:** Usar `ON DELETE CASCADE` para mantener integridad referencial.
+
+**Ejemplo:**
+```sql
+-- Si se elimina un hogar, se borran automáticamente sus miembros
+CREATE TABLE household_members (
+  household_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  
+  CONSTRAINT fk_household_members_household
+    FOREIGN KEY (household_id) REFERENCES households(id)
+    ON DELETE CASCADE -- ← Aquí
+)
+```
+
+**Casos de uso:**
+
+| Tabla Padre | Tabla Hija | Acción | Resultado |
+|-------------|------------|--------|-----------|
+| `properties` | `property_images` | DELETE CASCADE | Si borras un piso, se borran sus fotos |
+| `bills` | `bill_splits` | DELETE CASCADE | Si borras una factura, se borra su reparto |
+| `households` | `household_members` | DELETE CASCADE | Si borras un hogar, se borran sus miembros |
+| `users` | `properties` | DELETE RESTRICT | **NO** puedes borrar un usuario si tiene pisos publicados |
+
+---
+
 ## 🔒 Seguridad y Middleware
 
 ### Validación de Sesión
@@ -744,7 +1363,7 @@ Un interceptor valida el prefijo de la ruta. Si un usuario `STUDENT` intenta acc
 ```kotlin
 suspend fun ApplicationCall.requireOwnerRole(): UserSession? {
     val session = sessions.get<UserSession>()
-    
+
     if (session == null || session.role != Role.OWNER) {
         respond(
             HttpStatusCode.Forbidden,
@@ -752,7 +1371,7 @@ suspend fun ApplicationCall.requireOwnerRole(): UserSession? {
         )
         return null
     }
-    
+
     return session
 }
 ```
@@ -763,10 +1382,10 @@ Las contraseñas se hashean utilizando **BCrypt** antes de ser almacenadas:
 
 ```kotlin
 object PasswordManager {
-    fun hash(password: String): String = 
+    fun hash(password: String): String =
         BCrypt.hashpw(password, BCrypt.gensalt())
 
-    fun verify(password: String, hashed: String): Boolean = 
+    fun verify(password: String, hashed: String): Boolean =
         BCrypt.checkpw(password, hashed)
 }
 ```
@@ -782,7 +1401,7 @@ suspend fun verifyIdToken(idToken: String): FirebaseTokenVerificationResponse {
         contentType(ContentType.Application.Json)
         setBody(mapOf("idToken" to idToken))
     }
-    
+
     // Procesamiento de respuesta...
 }
 ```
