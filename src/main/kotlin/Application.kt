@@ -16,9 +16,9 @@ fun Application.module() {
         ConexionDB.conectar()
     } catch (e: Exception) {
         println("CRITICAL ERROR: Could not connect to DB: ${e.message}")
-        e.printStackTrace()
     }
 
+    configureHTTP()
     configureSerialization()
     configureSecurity()
     configureRouting()

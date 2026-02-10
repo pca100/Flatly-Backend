@@ -59,4 +59,8 @@ dependencies {
     // 9. TESTING
     testImplementation("io.ktor:ktor-server-test-host")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version")
+
+    // 10. ANGULAR NEEDED
+    implementation("io.ktor:ktor-server-cors:${ktor_version}")
+    implementation("io.ktor:ktor-server-auth:${ktor_version}")
 }
