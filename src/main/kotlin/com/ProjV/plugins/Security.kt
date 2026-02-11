@@ -11,6 +11,18 @@ fun Application.configureSecurity() {
         cookie<UserSession>("USER_SESSION") {
             cookie.path = "/"
             cookie.maxAgeInSeconds = 86400  // 24 horas
+
+            // 🔒 SEGURIDAD: Protección contra XSS
+            cookie.httpOnly = true
+
+            // 🌐 DESARROLLO LOCAL (HTTP sin HTTPS)
+            // Permite que Angular en localhost:4200 envíe cookies a localhost:8080
+            cookie.extensions["SameSite"] = "Lax"
+
+            /* 🚀 PRODUCCIÓN (cuando despliegues con HTTPS):
+            cookie.extensions["SameSite"] = "None"
+            cookie.secure = true  // Requiere HTTPS
+            */
         }
     }
 
