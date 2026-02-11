@@ -1,5 +1,6 @@
 package com.ProjV.routes
 
+import com.ProjV.data.HouseholdMemberDAO
 import com.ProjV.plugins.requireOwnerRole
 import com.ProjV.services.HogaresService
 import com.ProjV.services.PropiedadesService
@@ -17,10 +18,13 @@ fun Route.ownerRouting() {
     authenticate("auth-session") {
         route("/owners") {
 
+            // ========================================
+            // PROPERTIES MANAGEMENT
+            // ========================================
+
             /**
              * POST /owners/properties
              * Create a new property listing.
-             * Automatically sets "propertiesCreatedAt" to NOW.
              */
             post("/properties") {
                 val session = call.requireOwnerRole() ?: return@post
@@ -30,30 +34,42 @@ fun Route.ownerRouting() {
                     id = 0,
                     ownerId = session.id!!,
                     title = req.title,
-                    description = req.description ?: "",
-                    priceMonth = req.priceMonth, // Verified as Double in DTO
+                    description = req.description,
+                    priceMonth = req.priceMonth,
                     city = req.city,
                     zone = req.zone,
                     rooms = req.rooms,
                     expensesIncluded = req.expensesIncluded,
                     latitude = req.latitude,
                     longitude = req.longitude,
-                    address = req.address ?: "",
+                    address = req.address,
                     bathrooms = req.bathrooms,
                     squareMeters = req.squareMeters,
                     isFurnished = req.isFurnished,
                     isAvailable = true,
-                    // FIXED: Correct field name from DTO
                     propertiesCreatedAt = LocalDateTime.now()
                 )
 
-                // Note: Assuming registrarPropiedad returns the Long ID
-                val resultId = PropiedadesService.registrarPropiedad(newProperty)
+                try {
+                    val resultId = PropiedadesService.registrarPropiedad(newProperty)
 
-                if (resultId > 0) {
-                    call.respond(HttpStatusCode.Created, mapOf("message" to "Propiedad creada", "id" to resultId))
-                } else {
-                    call.respond(HttpStatusCode.Conflict, "Error al crear propiedad")
+                    if (resultId > 0) {
+                        call.respond(
+                            HttpStatusCode.Created,
+                            mapOf(
+                                "message" to "Propiedad creada exitosamente",
+                                "id" to resultId
+                            )
+                        )
+                    } else {
+                        call.respond(
+                            HttpStatusCode.Conflict,
+                            mapOf("error" to "Error al crear propiedad (puede que ya exista)")
+                        )
+                    }
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Create Property Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear propiedad"))
                 }
             }
 
@@ -65,17 +81,65 @@ fun Route.ownerRouting() {
                 val session = call.requireOwnerRole() ?: return@get
 
                 try {
-                    // Optimized: Fetch by Owner ID directly via DAO logic if exposed,
-                    // otherwise filter the list (safe fallback)
-                    val allProps = PropiedadesService.listarPropiedades() // Assume exists or uses DAO
+                    val allProps = PropiedadesService.listarPropiedades()
                     val myProps = allProps.filter { it.ownerId == session.id }
 
-                    call.respond(HttpStatusCode.OK, myProps.map { it.toResponse() })
+                    call.respond(HttpStatusCode.OK, myProps.map { it.toOwnerPropertyResponse() })
                 } catch (e: Exception) {
-                    call.application.environment.log.error("Error fetching properties", e)
-                    call.respond(HttpStatusCode.InternalServerError, "Error al obtener propiedades")
+                    call.application.environment.log.error("List Properties Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener propiedades"))
                 }
             }
+
+            /**
+             * DELETE /owners/properties/{id}
+             * Delete a property listing.
+             * Only the owner can delete their own properties.
+             */
+            delete("/properties/{id}") {
+                val session = call.requireOwnerRole() ?: return@delete
+                val propertyId = call.parameters["id"]?.toLongOrNull()
+
+                if (propertyId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID de propiedad inválido"))
+                    return@delete
+                }
+
+                try {
+                    val property = PropiedadesService.buscarPropiedadPorId(propertyId)
+
+                    if (property == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "Propiedad no encontrada"))
+                        return@delete
+                    }
+
+                    // Verify ownership
+                    if (property.ownerId != session.id) {
+                        call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No tienes permiso para eliminar esta propiedad")
+                        )
+                        return@delete
+                    }
+
+                    // Delete the property
+                    // Note: You'll need to add this method to PropiedadesService
+                    // For now, calling DAO directly
+                    com.ProjV.data.PropiedadesDAO.eliminarPropiedad(propertyId)
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        mapOf("message" to "Propiedad eliminada exitosamente")
+                    )
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Delete Property Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al eliminar propiedad"))
+                }
+            }
+
+            // ========================================
+            // HOUSEHOLDS MANAGEMENT
+            // ========================================
 
             /**
              * POST /owners/households
@@ -89,25 +153,187 @@ fun Route.ownerRouting() {
                 if (req.propertyId != null) {
                     val prop = PropiedadesService.buscarPropiedadPorId(req.propertyId)
                     if (prop == null || prop.ownerId != session.id) {
-                        call.respond(HttpStatusCode.Forbidden, "No tienes permiso sobre esta propiedad")
+                        call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No tienes permiso sobre esta propiedad")
+                        )
                         return@post
                     }
                 }
 
-                val newHousehold = HogaresDTO(
-                    id = 0,
-                    name = req.name,
-                    createdBy = session.id!!,
-                    property_id = req.propertyId ?: 0,
-                    // FIXED: Correct field name
-                    householdsCreatedAt = LocalDateTime.now()
-                )
+                try {
+                    val newHousehold = HogaresDTO(
+                        id = 0,
+                        name = req.name,
+                        createdBy = session.id!!,
+                        property_id = req.propertyId ?: 0,
+                        householdsCreatedAt = LocalDateTime.now()
+                    )
 
-                val id = HogaresService.registrarHogar(newHousehold)
-                if (id > 0) {
-                    call.respond(HttpStatusCode.Created, mapOf("message" to "Hogar creado", "id" to id))
-                } else {
-                    call.respond(HttpStatusCode.InternalServerError, "Error al crear hogar")
+                    val id = HogaresService.registrarHogar(newHousehold)
+
+                    if (id > 0) {
+                        call.respond(
+                            HttpStatusCode.Created,
+                            mapOf(
+                                "message" to "Hogar creado exitosamente",
+                                "id" to id
+                            )
+                        )
+                    } else {
+                        call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear hogar"))
+                    }
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Create Household Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear hogar"))
+                }
+            }
+
+            /**
+             * GET /owners/households/{id}/tenants
+             * Get all tenants (members) of a specific household.
+             * Only the creator of the household can view this.
+             */
+            get("/households/{id}/tenants") {
+                val session = call.requireOwnerRole() ?: return@get
+                val householdId = call.parameters["id"]?.toLongOrNull()
+
+                if (householdId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID de hogar inválido"))
+                    return@get
+                }
+
+                try {
+                    val household = HogaresService.buscarHogarPorId(householdId)
+
+                    if (household == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
+                        return@get
+                    }
+
+                    // Verify ownership
+                    if (household.createdBy != session.id) {
+                        call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No tienes permiso para ver los inquilinos de este hogar")
+                        )
+                        return@get
+                    }
+
+                    // Get members
+                    val members = HouseholdMemberDAO.getMembersByHousehold(householdId)
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        HouseholdTenantsResponse(
+                            householdId = householdId,
+                            householdName = household.name,
+                            tenantCount = members.size,
+                            tenants = members.map {
+                                TenantInfo(
+                                    id = it.id ?: 0,
+                                    name = it.name,
+                                    email = it.email,
+                                    phone = it.phone ?: "",
+                                    role = it.role.toString()
+                                )
+                            }
+                        )
+                    )
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Get Tenants Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener inquilinos"))
+                }
+            }
+
+            /**
+             * DELETE /owners/households/{id}
+             * Delete a household.
+             * Only the creator can delete their household.
+             */
+            delete("/households/{id}") {
+                val session = call.requireOwnerRole() ?: return@delete
+                val householdId = call.parameters["id"]?.toLongOrNull()
+
+                if (householdId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID de hogar inválido"))
+                    return@delete
+                }
+
+                try {
+                    val household = HogaresService.buscarHogarPorId(householdId)
+
+                    if (household == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
+                        return@delete
+                    }
+
+                    // Verify ownership
+                    if (household.createdBy != session.id) {
+                        call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No tienes permiso para eliminar este hogar")
+                        )
+                        return@delete
+                    }
+
+                    // Delete household
+                    // Note: This will cascade delete members due to ON DELETE CASCADE
+                    // You'll need to add this method to HogaresDAO
+                    com.ProjV.data.HogaresDAO.eliminarHogar(householdId)
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        mapOf("message" to "Hogar eliminado exitosamente")
+                    )
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Delete Household Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al eliminar hogar"))
+                }
+            }
+
+            /**
+             * DELETE /owners/households/{householdId}/tenants/{userId}
+             * Remove a tenant from a household.
+             * Only the owner can remove tenants.
+             */
+            delete("/households/{householdId}/tenants/{userId}") {
+                val session = call.requireOwnerRole() ?: return@delete
+                val householdId = call.parameters["householdId"]?.toLongOrNull()
+                val userId = call.parameters["userId"]?.toLongOrNull()
+
+                if (householdId == null || userId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "IDs inválidos"))
+                    return@delete
+                }
+
+                try {
+                    val household = HogaresService.buscarHogarPorId(householdId)
+
+                    if (household == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
+                        return@delete
+                    }
+
+                    // Verify ownership
+                    if (household.createdBy != session.id) {
+                        call.respond(
+                            HttpStatusCode.Forbidden,
+                            mapOf("error" to "No tienes permiso para remover inquilinos de este hogar")
+                        )
+                        return@delete
+                    }
+
+                    // Remove member
+                    HouseholdMemberDAO.removeMember(householdId, userId)
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        mapOf("message" to "Inquilino removido del hogar exitosamente")
+                    )
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Remove Tenant Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al remover inquilino"))
                 }
             }
         }
@@ -136,26 +362,49 @@ data class CreatePropertyRequest(
 )
 
 @Serializable
-data class CreateHouseholdRequest(val name: String, val propertyId: Long?)
+data class CreateHouseholdRequest(
+    val name: String,
+    val propertyId: Long?
+)
 
 @Serializable
-data class PropertyResponse(
+data class OwnerPropertyResponse(
     val id: Long,
     val title: String,
     val price: Double,
     val city: String,
+    val zone: String,
+    val rooms: Int,
     val isAvailable: Boolean,
     val createdAt: String
 )
 
-private fun PropiedadesDTO.toResponse(): PropertyResponse {
-    return PropertyResponse(
+@Serializable
+data class HouseholdTenantsResponse(
+    val householdId: Long,
+    val householdName: String,
+    val tenantCount: Int,
+    val tenants: List<TenantInfo>
+)
+
+@Serializable
+data class TenantInfo(
+    val id: Long,
+    val name: String,
+    val email: String,
+    val phone: String,
+    val role: String
+)
+
+private fun PropiedadesDTO.toOwnerPropertyResponse(): OwnerPropertyResponse {
+    return OwnerPropertyResponse(
         id = this.id,
         title = this.title,
         price = this.priceMonth,
         city = this.city,
+        zone = this.zone,
+        rooms = this.rooms,
         isAvailable = this.isAvailable,
-        // FIXED: Date to String conversion prevents 500 Error
         createdAt = this.propertiesCreatedAt.toString()
     )
 }

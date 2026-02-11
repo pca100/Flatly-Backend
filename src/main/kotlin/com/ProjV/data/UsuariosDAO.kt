@@ -58,4 +58,19 @@ object UsuariosDAO {
             it[avatarUrl] = req.avatarUrl
         }
     }
+
+    fun actualizarRol(userId: Long, newRole: Role): Boolean {
+        return try {
+            transaction {
+                val filasActualizadas = Usuarios.update({ Usuarios.id eq userId }) {
+                    it[role] = newRole
+                }
+                filasActualizadas > 0 // Retorna true si encontró al usuario y lo cambió
+            }
+        } catch (e: Exception) {
+            println("Error al actualizar: ${e.message}")
+            false
+        }
+    }
+
 }
