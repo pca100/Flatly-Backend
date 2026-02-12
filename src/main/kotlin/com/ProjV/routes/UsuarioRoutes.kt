@@ -160,7 +160,7 @@ fun Route.usuarioRouting() {
         // ========================================
         // PROTECTED ROUTES (Require 'auth-session')
         // ========================================
-        authenticate("auth-session", "auth-bearer") {
+        authenticate("auth-bearer", "auth-session") {
 
             /**
              * POST /users/logout

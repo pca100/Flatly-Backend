@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 fun Route.ownerRouting() {
-    authenticate("auth-session", "auth-bearer") {
+    authenticate("auth-bearer", "auth-session") {
         route("/owners") {
 
             // ========================================
