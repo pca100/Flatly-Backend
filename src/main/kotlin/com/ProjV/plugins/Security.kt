@@ -46,7 +46,7 @@ fun Application.configureSecurity() {
 
                     // Si el email no está vacío, es que el objeto es válido
                     if (session.email.isNotEmpty()) {
-                        UserIdPrincipal(session.id.toString())
+                        session
                     } else null
                 } catch (e: Exception) {
                     null // Token inválido, deniega acceso

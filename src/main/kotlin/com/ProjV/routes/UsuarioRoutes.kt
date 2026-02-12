@@ -142,7 +142,7 @@ fun Route.usuarioRouting() {
              * Useful for frontend app initialization.
              */
             get("/session") {
-                val session = call.sessions.get<UserSession>()
+                val session = call.principal<UserSession>()
                 if (session != null) {
                     val usuario = service.buscarPorId(session.id ?: -1)
                     if (usuario != null) {
@@ -160,7 +160,7 @@ fun Route.usuarioRouting() {
         // ========================================
         // PROTECTED ROUTES (Require 'auth-session')
         // ========================================
-        authenticate("auth-bearer", "auth-session") {
+        authenticate("auth-bearer") {
 
             /**
              * POST /users/logout
