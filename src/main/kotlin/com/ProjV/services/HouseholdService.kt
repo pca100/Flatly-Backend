@@ -16,14 +16,14 @@ object HouseholdService {
      * Obtiene todos los Hogares. Podría aplicar filtros o lógica adicional.
      */
     fun listarHogares(): List<HouseholdsDTO> {
-        return HouseholdDAO.seleccionarTodosHogares()
+        return HouseholdDAO.getAllHouseholds()
     }
 
     /**
      * Busca un Hogares por ID.
      */
     fun buscarHogarPorId(id: Long): HouseholdsDTO? {
-        return HouseholdDAO.seleccionarHogarPorId(id)
+        return HouseholdDAO.getHouseholdById(id)
     }
 
     /**
@@ -34,10 +34,10 @@ object HouseholdService {
     //recordatorio necesitamos aplicar la conexion con la verificacion de vivienda
     fun registrarHogar(Hogar: HouseholdsDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si el id ya está en la lista
-        val existe = UsersDAO.seleccionarTodos().any { it.id == Hogar.id }
+        val existe = UsersDAO.getAllUsers().any { it.id == Hogar.id }
         if (existe) return -1
 
-        return HouseholdDAO.insertarHogar(Hogar)
+        return HouseholdDAO.insertHousehold(Hogar)
     }
 
 

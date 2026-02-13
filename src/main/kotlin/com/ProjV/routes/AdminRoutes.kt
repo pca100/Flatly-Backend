@@ -161,7 +161,7 @@ fun Route.adminRouting() {
 
                     // Update role
                     // Note: You'll need to add this method to UsuariosDAO
-                    UsersDAO.actualizarRol(userId, newRole)
+                    UsersDAO.updateRole(userId, newRole)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -301,7 +301,7 @@ fun Route.adminRouting() {
                         return@delete
                     }
 
-                    com.ProjV.data.PropertiesDAO.eliminarPropiedad(propertyId)
+                    com.ProjV.data.PropertiesDAO.deleteProperty(propertyId)
 
                     call.respond(
                         HttpStatusCode.OK,

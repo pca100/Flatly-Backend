@@ -16,7 +16,7 @@ object UsersService {
      */
     fun register(req: RegisterRequest): UsersDTO? {
         // 1. Check if already exists
-        if (UsersDAO.seleccionarPorEmail(req.email) != null) return null
+        if (UsersDAO.getUserByEmail(req.email) != null) return null
 
         // 2. Create the DTO
         val nuevoUser = UsersDTO(
@@ -32,7 +32,7 @@ object UsersService {
         )
 
         // 3. Insert and retrieve generated ID
-        val generadoId = UsersDAO.insertar(nuevoUser)
+        val generadoId = UsersDAO.insertUser(nuevoUser)
         return nuevoUser.copy(id = generadoId)
     }
 
@@ -40,7 +40,7 @@ object UsersService {
      * Login with email and password
      */
     fun login(req: LoginRequest): UsersDTO? {
-        val user = UsersDAO.seleccionarPorEmail(req.email) ?: return null
+        val user = UsersDAO.getUserByEmail(req.email) ?: return null
 
         // If user has no password (comes from Firebase), can't do traditional login
         if (user.password_hash.isEmpty()) {
@@ -51,15 +51,15 @@ object UsersService {
         return if (PasswordManager.verify(req.password, user.password_hash)) user else null
     }
 
-    fun listarUsuarios(): List<UsersDTO> = UsersDAO.seleccionarTodos()
+    fun listarUsuarios(): List<UsersDTO> = UsersDAO.getAllUsers()
 
-    fun buscarPorId(id: Long): UsersDTO? = UsersDAO.seleccionarPorId(id)
+    fun buscarPorId(id: Long): UsersDTO? = UsersDAO.getUserById(id)
 
-    fun buscarPorEmail(email: String): UsersDTO? = UsersDAO.seleccionarPorEmail(email)
+    fun buscarPorEmail(email: String): UsersDTO? = UsersDAO.getUserByEmail(email)
 
     fun actualizarUsuario(email: String, req: UpdateUserRequest): Int {
-        return UsersDAO.actualizarPerfil(email, req)
+        return UsersDAO.updateProfile(email, req)
     }
 
-    fun borrarUsuario(id: Long): Int = UsersDAO.eliminar(id)
+    fun borrarUsuario(id: Long): Int = UsersDAO.deleteUser(id)
 }

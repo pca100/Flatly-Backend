@@ -125,7 +125,7 @@ fun Route.ownerRouting() {
                     // Delete the property
                     // Note: You'll need to add this method to PropiedadesService
                     // For now, calling DAO directly
-                    com.ProjV.data.PropertiesDAO.eliminarPropiedad(propertyId)
+                    com.ProjV.data.PropertiesDAO.deleteProperty(propertyId)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -280,7 +280,7 @@ fun Route.ownerRouting() {
                     // Delete household
                     // Note: This will cascade delete members due to ON DELETE CASCADE
                     // You'll need to add this method to HogaresDAO
-                    com.ProjV.data.HouseholdDAO.eliminarHogar(householdId)
+                    com.ProjV.data.HouseholdDAO.deleteHousehold(householdId)
 
                     call.respond(
                         HttpStatusCode.OK,

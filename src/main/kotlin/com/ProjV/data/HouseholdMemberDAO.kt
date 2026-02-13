@@ -24,15 +24,22 @@ object HouseholdMemberDAO {
         }
     }
 
-
-    // Obtener todos los miembros de un hogar
     fun getMembersByHousehold(householdId: Long): List<UsersDTO> = transaction {
-        // Importante: Asegúrate de importar la función de extensión si el IDE te lo pide
-        (HouseholdMembers innerJoin Usuarios)
+        (HouseholdMembers innerJoin Users)
             .selectAll().where { HouseholdMembers.householdId eq householdId }
-            .map { 
-                // Usamos el objeto UsuariosDAO para acceder a la extensión
-                with(UsersDAO) { it.toUsuariosDTO() }
+            .map { row ->
+                UsersDTO(
+                    // 1. Usamos .value porque Users.id es una columna de ID (EntityID)
+                    id = row[Users.id],
+                    email = row[Users.email],
+                    name = row[Users.name],
+                    role = row[Users.role],
+
+                    // 2. No puedes pasar "", debes pasar el valor de la base de datos
+                    // row[Users.created_at] ya devuelve un LocalDateTime, así que encajará perfecto
+                    password_hash = "",
+                    created_at = row[Users.createdAt] // Revisa si se llama createdAt o created_at en tu tabla
+                )
             }
     }
 

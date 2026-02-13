@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 
 object Favorites : Table("favorites") {
     val userId = long("user_id")
-        .references(Usuarios.id, onDelete = ReferenceOption.CASCADE)
+        .references(Users.id, onDelete = ReferenceOption.CASCADE)
     val propertyId = long("property_id")
         .references(Properties.id, onDelete = ReferenceOption.CASCADE)
     val createdAt = datetime("created_at")

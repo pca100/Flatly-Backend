@@ -15,13 +15,13 @@ object PropertiesService {
      * Valida si ya existe una propiedad en esas coordenadas antes de añadirla
      */
     fun addPropiedad(propiedad: PropertiesDTO): Long {
-        val existe = PropertiesDAO.seleccionarPorLatitude(
+        val existe = PropertiesDAO.getPropertyByCoordinates(
             lat = propiedad.latitude ?: 0.0,
             lon = propiedad.longitude ?: 0.0
         ) != null
 
         if (existe) return -1
-        return PropertiesDAO.insertarPropiedad(propiedad)
+        return PropertiesDAO.insertProperty(propiedad)
     }
 
     /**
@@ -40,21 +40,21 @@ object PropertiesService {
     }
 
     fun listarPropiedades(): List<PropertiesDTO> {
-        return PropertiesDAO.seleccionarTodasPropiedades()
+        return PropertiesDAO.getAllProperties()
     }
 
     fun buscarPropiedadPorId(id: Long): PropertiesDTO? {
-        return PropertiesDAO.seleccionarPorIdPropiedad(id)
+        return PropertiesDAO.getPropertyById(id)
     }
 
     /**
      * Verifica si el ID de la propiedad ya existe antes de registrar
      */
     fun registrarPropiedad(propiedad: PropertiesDTO): Long {
-        val existe = PropertiesDAO.seleccionarPorIdPropiedad(propiedad.id) != null
+        val existe = PropertiesDAO.getPropertyById(propiedad.id) != null
         if (existe) return -1
 
-        return PropertiesDAO.insertarPropiedad(propiedad)
+        return PropertiesDAO.insertProperty(propiedad)
     }
 
     // --- MÉTODOS DE BÚSQUEDA Y FILTRADO ---
@@ -75,7 +75,7 @@ object PropertiesService {
     // --- GESTIÓN DE TAGS ---
 
     fun getPropertiesWithTags(): List<PropertiesDTO> {
-        val properties = PropertiesDAO.seleccionarTodasPropiedades()
+        val properties = PropertiesDAO.getAllProperties()
         return properties.map { property ->
             property.copy(tags = PropertyTagsDAO.getTagsByProperty(property.id))
         }
@@ -84,7 +84,7 @@ object PropertiesService {
     // --- MÉTODOS DE USUARIO (Se recomienda mover a UsuariosService) ---
 
     fun buscarPorEmail(email: String, pass: String): UsersDTO? {
-        val usuario = UsersDAO.seleccionarPorEmail(email)
+        val usuario = UsersDAO.getUserByEmail(email)
         return if (usuario != null && usuario.password_hash == pass) usuario else null
     }
 

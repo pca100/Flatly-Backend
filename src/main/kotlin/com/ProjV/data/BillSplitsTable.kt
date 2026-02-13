@@ -7,7 +7,7 @@ object BillSplits : Table("bill_splits") {
     val billId = long("bill_id")
         .references(Bills.id, onDelete = ReferenceOption.CASCADE)
     val userId = long("user_id")
-        .references(Usuarios.id, onDelete = ReferenceOption.CASCADE)
+        .references(Users.id, onDelete = ReferenceOption.CASCADE)
     val amount = double("amount")
 
     override val primaryKey = PrimaryKey(billId, userId)

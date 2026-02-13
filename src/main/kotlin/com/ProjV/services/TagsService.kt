@@ -14,14 +14,14 @@ object TagsService {
      * Obtiene todos los Tags. Podría aplicar filtros o lógica adicional.
      */
     fun listarTags(): List<TagsDTO> {
-        return TagsDAO.seleccionarTodasTags()
+        return TagsDAO.getAllTags()
     }
 
     /**
      * Busca un tag por ID.
      */
     fun buscarPorIdTag(id: Long): TagsDTO? {
-        return TagsDAO.seleccionarPorIdTag(id)
+        return TagsDAO.getTagById(id)
     }
 
     /**
@@ -30,23 +30,23 @@ object TagsService {
      */
     fun registrarTag(tag: TagsDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si la id ya está en la lista
-        val existe = TagsDAO.seleccionarTodasTags().any { it.id == tag.id }
+        val existe = TagsDAO.getAllTags().any { it.id == tag.id }
         if (existe) return -1
 
-        return TagsDAO.insertarTag(tag)
+        return TagsDAO.insertTag(tag)
     }
 
     /**
      * Actualiza un tag existente.
      */
     fun actualizarTag(id: Long, tag: TagsDTO): Int {
-        return TagsDAO.actualizarTag(id, tag)
+        return TagsDAO.updateTag(id, tag)
     }
 
     /**
      * Elimina un tag.
      */
     fun borrartag(id: Long): Int {
-        return TagsDAO.eliminar(id)
+        return TagsDAO.deleteTag(id)
     }
 }
