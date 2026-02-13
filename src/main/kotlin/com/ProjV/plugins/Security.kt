@@ -39,19 +39,18 @@ fun Application.configureSecurity() {
 
         // 2. Vía HEADER (lo que necesita tu compañero de Angular)
         bearer("auth-bearer") {
-            authenticate { tokenCredential ->
-                try {
-                    // Usamos JSON para deserializar el token que envía Angular
-                    val session = kotlinx.serialization.json.Json.decodeFromString<UserSession>(tokenCredential.token)
-
-                    // Si el email no está vacío, es que el objeto es válido
-                    if (session.email.isNotEmpty()) {
-                        session
-                    } else null
-                } catch (e: Exception) {
-                    null // Token inválido, deniega acceso
-                }
-            }
+             authenticate { tokenCredential ->
+               try {
+                 // Decodificar Base64 → JSON → UserSession
+                 val json = String(java.util.Base64.getDecoder().decode(tokenCredential.token))
+                 val session = kotlinx.serialization.json.Json.decodeFromString<UserSession>(json)
+                 if (session.email.isNotEmpty()) {
+                   UserIdPrincipal(session.id.toString())
+                 } else null
+               } catch (e: Exception) {
+                 null
+               }
+             }
         }
     }
 }

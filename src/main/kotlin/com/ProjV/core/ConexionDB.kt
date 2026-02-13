@@ -13,7 +13,7 @@ val dotenv = dotenv {
 object ConexionDB {
     //codigo modificado para que funcione tanto en el entorno de pruevas como en el servidor
     private val HOST = dotenv["DB_HOST"] ?: System.getenv("DB_HOST") ?: "localhost"
-    
+
     private const val PORT = 3306
     private const val DATABASE = "app_pisos_gastos"
     private val USER = System.getenv("DB_USER") ?: "dam"
@@ -53,7 +53,7 @@ object ConexionDB {
                 Propiedades,
                 Tags,
                 Hogares,
-                Facturas
+                Bills
             )
 
             SchemaUtils.create(
