@@ -279,7 +279,7 @@ fun Route.usuarioRouting() {
  * Extension to get session safely or respond Unauthorized
  */
 private suspend fun ApplicationCall.requireSession(): UserSession? {
-    val session = this.sessions.get<UserSession>()
+    val session = principal<UserSession>()
     if (session == null || session.id == null) {
         this.respond(HttpStatusCode.Unauthorized, "Sesión inválida o expirada")
         return null
