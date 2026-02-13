@@ -6,39 +6,79 @@ import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
 
+/**
+ * Data Access Object for managing user favorites
+ *
+ * This DAO handles the relationship between users and their favorited
+ * properties, allowing students to bookmark properties they're interested in.
+ */
 object FavoritesDAO {
 
-    // Añadir propiedad a favoritos
+    /**
+     * Adds a property to a user's favorites list
+     *
+     * @param userId The ID of the user favoriting the property
+     * @param propertyId The ID of the property to favorite
+     * @throws SQLException if the favorite already exists (primary key violation)
+     */
     fun addFavorite(userId: Long, propertyId: Long) = transaction {
-        Favoritos.insert {
-            it[Favoritos.userId] = userId
-            it[Favoritos.propertyId] = propertyId
+        Favorites.insert {
+            it[Favorites.userId] = userId
+            it[Favorites.propertyId] = propertyId
         }
     }
 
-    // Eliminar de favoritos
+    /**
+     * Removes a property from a user's favorites list
+     *
+     * @param userId The ID of the user
+     * @param propertyId The ID of the property to unfavorite
+     * @return Number of rows deleted (1 if removed, 0 if wasn't favorited)
+     */
     fun removeFavorite(userId: Long, propertyId: Long) = transaction {
-        Favoritos.deleteWhere {
-            (Favoritos.userId eq userId) and (Favoritos.propertyId eq propertyId)
+        Favorites.deleteWhere {
+            (Favorites.userId eq userId) and (Favorites.propertyId eq propertyId)
         }
     }
 
-    // Verificar si es favorito
+    /**
+     * Checks if a property is in a user's favorites
+     *
+     * @param userId The ID of the user
+     * @param propertyId The ID of the property
+     * @return true if the property is favorited, false otherwise
+     */
     fun isFavorite(userId: Long, propertyId: Long): Boolean = transaction {
-        Favoritos.selectAll().where { (Favoritos.userId eq userId) and (Favoritos.propertyId eq propertyId) }.count() > 0
+        Favorites.selectAll().where {
+            (Favorites.userId eq userId) and (Favorites.propertyId eq propertyId)
+        }.count() > 0
     }
 
-    // Obtener todos los favoritos de un usuario
+    /**
+     * Retrieves all favorited properties for a specific user
+     *
+     * This performs a JOIN between favorites and properties tables
+     * to return full property details.
+     *
+     * @param userId The ID of the user
+     * @return List of PropertiesDTO that the user has favorited
+     */
     fun getFavoritesByUser(userId: Long): List<PropertiesDTO> = transaction {
-        (Favoritos innerJoin Propiedades)
-            .selectAll().where { Favoritos.userId eq userId }
+        (Favorites innerJoin Properties)
+            .selectAll().where { Favorites.userId eq userId }
             .map { PropertiesDAO.resultRowToDTO(it) }
     }
 
-    // Obtener cuántos usuarios tienen esta propiedad en favoritos
+    /**
+     * Counts how many users have favorited a specific property
+     *
+     * This can be useful for showing popularity metrics
+     * (e.g., "12 students have saved this property")
+     *
+     * @param propertyId The ID of the property
+     * @return Number of users who have favorited this property
+     */
     fun getFavoriteCount(propertyId: Long): Long = transaction {
-        Favoritos.selectAll().where { Favoritos.propertyId eq propertyId }.count()
+        Favorites.selectAll().where { Favorites.propertyId eq propertyId }.count()
     }
-
-
 }

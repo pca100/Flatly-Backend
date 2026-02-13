@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 object PropertyImages : Table("property_images") {
     val id = long("id").autoIncrement()
     val propertyId = long("property_id")
-        .references(Propiedades.id, onDelete = ReferenceOption.CASCADE)
+        .references(Properties.id, onDelete = ReferenceOption.CASCADE)
     val url = varchar("url", 255)
     val orderIndex = integer("order_index").default(0)
     val isMain = bool("is_main").default(false)

@@ -9,37 +9,83 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-
+/**
+ * Data Access Object for managing property tags/amenities
+ *
+ * This DAO handles CRUD operations for tags that can be
+ * assigned to properties (e.g., "Elevator", "Terrace", "Parking")
+ */
 object TagsDAO {
+
+    /**
+     * Maps a database ResultRow to a TagsDTO
+     *
+     * @param row The database row to convert
+     * @return A populated TagsDTO instance
+     */
     private fun ResultRow.toTagsDTO() = TagsDTO(
         id = this[Tags.id],
-        name = this[Tags.nombreTag],
+        name = this[Tags.tagName],
     )
 
-    fun insertarTag(t: TagsDTO) = transaction {
+    /**
+     * Inserts a new tag into the database
+     *
+     * @param tag The tag data to insert
+     * @return The generated ID of the newly created tag
+     * @throws SQLException if tag name already exists (unique constraint)
+     */
+    fun insertTag(tag: TagsDTO) = transaction {
         Tags.insert {
-            it[nombreTag] = t.name
+            it[tagName] = tag.name
         } get Tags.id
     }
-    
-    fun actualizarTag(id: Long, t: TagsDTO) = transaction {
+
+    /**
+     * Updates an existing tag's name
+     *
+     * @param id The ID of the tag to update
+     * @param tag The new tag data
+     * @return Number of rows updated (should be 1 if successful)
+     */
+    fun updateTag(id: Long, tag: TagsDTO) = transaction {
         Tags.update({ Tags.id eq id }) {
-            it[nombreTag] = t.name
+            it[tagName] = tag.name
         }
     }
 
-    fun seleccionarTodasTags() = transaction {
+    /**
+     * Retrieves all tags from the database
+     *
+     * @return List of all TagsDTO objects
+     */
+    fun getAllTags() = transaction {
         Tags.selectAll().map { it.toTagsDTO() }
     }
 
-    fun seleccionarPorIdTag(id: Long) = transaction {
+    /**
+     * Retrieves a specific tag by its ID
+     *
+     * @param id The ID of the tag to find
+     * @return The TagsDTO if found, null otherwise
+     */
+    fun getTagById(id: Long) = transaction {
         Tags.selectAll().where { Tags.id eq id }
             .map { it.toTagsDTO() }
             .singleOrNull()
     }
-    
 
-    fun eliminar(id: Long) = transaction {
+    /**
+     * Deletes a tag from the database
+     *
+     * Note: Tags cannot be deleted if they are assigned to any properties
+     * due to the RESTRICT foreign key constraint in property_tags table.
+     *
+     * @param id The ID of the tag to delete
+     * @return Number of rows deleted (1 if successful, 0 if not found)
+     * @throws SQLException if tag is still assigned to properties
+     */
+    fun deleteTag(id: Long) = transaction {
         Tags.deleteWhere { Tags.id eq id }
     }
 }

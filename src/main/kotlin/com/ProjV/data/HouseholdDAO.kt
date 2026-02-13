@@ -9,47 +9,102 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
+/**
+ * Data Access Object for managing households
+ *
+ * This DAO handles database operations for household groups,
+ * which are collections of users sharing expenses together.
+ */
 object HouseholdDAO {
-    private fun ResultRow.toHogaresDTO() = HouseholdsDTO(
-        id = this[Hogares.id],
-        name = this[Hogares.name],
-        createdBy = this[Hogares.createdBy],
-        property_id = this[Hogares.property_id],
-        householdsCreatedAt = this[Hogares.householdsCreatedAt],
 
+    /**
+     * Maps a database ResultRow to a HouseholdsDTO
+     *
+     * @param row The database row to convert
+     * @return A populated HouseholdsDTO instance
+     */
+    private fun ResultRow.toHouseholdDTO() = HouseholdsDTO(
+        id = this[Households.id],
+        name = this[Households.name],
+        createdBy = this[Households.createdBy],
+        property_id = this[Households.property_id],
+        householdsCreatedAt = this[Households.createdAt],
     )
-    fun insertarHogar(h: HouseholdsDTO) = transaction {
-        Hogares.insert {
-            it[name] = h.name
-            it[createdBy] = h.createdBy
-        }get Hogares.id
+
+    /**
+     * Inserts a new household into the database
+     *
+     * The user who creates the household should typically be added
+     * as the first member via HouseholdMemberDAO after creation.
+     *
+     * @param household The household data to insert
+     * @return The generated ID of the newly created household
+     */
+    fun insertHousehold(household: HouseholdsDTO) = transaction {
+        Households.insert {
+            it[name] = household.name
+            it[createdBy] = household.createdBy
+        } get Households.id
     }
-    fun actualizarHogares(h: HouseholdsDTO) = transaction {
-        Hogares.update({ Hogares.id eq h.id }) {
-            it[name] = h.name
-            it[createdBy] = h.createdBy
+
+    /**
+     * Updates an existing household's information
+     *
+     * Typically used to rename a household or update its associated property
+     *
+     * @param household The household data with updated values
+     * @return Number of rows updated (should be 1 if successful)
+     */
+    fun updateHousehold(household: HouseholdsDTO) = transaction {
+        Households.update({ Households.id eq household.id }) {
+            it[name] = household.name
+            it[createdBy] = household.createdBy
         }
     }
-    fun seleccionarTodosHogares() = transaction {
-        Hogares.selectAll().map { it.toHogaresDTO() }
+
+    /**
+     * Retrieves all households from the database
+     *
+     * @return List of all HouseholdsDTO objects
+     */
+    fun getAllHouseholds() = transaction {
+        Households.selectAll().map { it.toHouseholdDTO() }
     }
-    fun seleccionarHogarPorId (id: Long) = transaction {
-        Hogares.selectAll().where { Hogares.id eq id }
-            .map { it.toHogaresDTO() }
+
+    /**
+     * Retrieves a specific household by its ID
+     *
+     * @param id The ID of the household to find
+     * @return The HouseholdsDTO if found, null otherwise
+     */
+    fun getHouseholdById(id: Long) = transaction {
+        Households.selectAll().where { Households.id eq id }
+            .map { it.toHouseholdDTO() }
             .singleOrNull()
     }
 
-    fun eliminarHogar(householdId: Long): Boolean {
+    /**
+     * Deletes a household from the database
+     *
+     * WARNING: This will cascade delete all associated records:
+     * - All household members will be removed
+     * - All bills/expenses will be deleted
+     * - All bill splits will be deleted
+     *
+     * This is a destructive operation and should only be performed
+     * by the household creator or an administrator.
+     *
+     * @param householdId The ID of the household to delete
+     * @return true if the household was deleted, false if not found
+     */
+    fun deleteHousehold(householdId: Long): Boolean {
         return try {
             transaction {
-                // Eliminamos el hogar que coincida con el ID
-                val filasEliminadas = Hogares.deleteWhere { Hogares.id eq householdId }
-
-                // Retorna true si se eliminó algo (el hogar existía)
-                filasEliminadas > 0
+                val rowsDeleted = Households.deleteWhere { Households.id eq householdId }
+                rowsDeleted > 0
             }
         } catch (e: Exception) {
-            println("Error al eliminar el hogar: ${e.message}")
+            println("Error deleting household: ${e.message}")
             false
         }
     }

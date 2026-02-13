@@ -3,7 +3,7 @@ package com.ProjV.services
 import com.ProjV.data.PropertyImagesDAO
 import com.ProjV.data.PropertiesDAO
 import com.ProjV.data.UsersDAO
-import com.ProjV.data.TagsOfPropertyDAO // Asegúrate de que este DAO exista
+import com.ProjV.data.PropertyTagsDAO // Asegúrate de que este DAO exista
 import com.ProjV.domain.PropertyImageDTO
 import com.ProjV.domain.PropertiesDTO
 import com.ProjV.domain.UsersDTO
@@ -77,7 +77,7 @@ object PropertiesService {
     fun getPropertiesWithTags(): List<PropertiesDTO> {
         val properties = PropertiesDAO.seleccionarTodasPropiedades()
         return properties.map { property ->
-            property.copy(tags = TagsOfPropertyDAO.getTagsByProperty(property.id))
+            property.copy(tags = PropertyTagsDAO.getTagsByProperty(property.id))
         }
     }
 
