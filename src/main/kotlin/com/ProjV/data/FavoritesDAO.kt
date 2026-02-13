@@ -1,13 +1,12 @@
 package com.ProjV.data
 
-import com.ProjV.domain.FavoritoDTO
-import com.ProjV.domain.PropiedadesDTO
+import com.ProjV.domain.PropertiesDTO
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
 
-object FavoritosDAO {
+object FavoritesDAO {
 
     // Añadir propiedad a favoritos
     fun addFavorite(userId: Long, propertyId: Long) = transaction {
@@ -30,10 +29,10 @@ object FavoritosDAO {
     }
 
     // Obtener todos los favoritos de un usuario
-    fun getFavoritesByUser(userId: Long): List<PropiedadesDTO> = transaction {
+    fun getFavoritesByUser(userId: Long): List<PropertiesDTO> = transaction {
         (Favoritos innerJoin Propiedades)
             .selectAll().where { Favoritos.userId eq userId }
-            .map { PropiedadesDAO.resultRowToDTO(it) }
+            .map { PropertiesDAO.resultRowToDTO(it) }
     }
 
     // Obtener cuántos usuarios tienen esta propiedad en favoritos

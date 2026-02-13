@@ -2,10 +2,10 @@ package com.ProjV.routes
 
 import com.ProjV.data.HouseholdMemberDAO
 import com.ProjV.plugins.requireOwnerRole
-import com.ProjV.services.HogaresService
-import com.ProjV.services.PropiedadesService
-import com.ProjV.domain.PropiedadesDTO
-import com.ProjV.domain.HogaresDTO
+import com.ProjV.services.HouseholdService
+import com.ProjV.services.PropertiesService
+import com.ProjV.domain.PropertiesDTO
+import com.ProjV.domain.HouseholdsDTO
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*
@@ -30,7 +30,7 @@ fun Route.ownerRouting() {
                 val session = call.requireOwnerRole() ?: return@post
                 val req = call.receive<CreatePropertyRequest>()
 
-                val newProperty = PropiedadesDTO(
+                val newProperty = PropertiesDTO(
                     id = 0,
                     ownerId = session.id!!,
                     title = req.title,
@@ -51,7 +51,7 @@ fun Route.ownerRouting() {
                 )
 
                 try {
-                    val resultId = PropiedadesService.registrarPropiedad(newProperty)
+                    val resultId = PropertiesService.registrarPropiedad(newProperty)
 
                     if (resultId > 0) {
                         call.respond(
@@ -81,7 +81,7 @@ fun Route.ownerRouting() {
                 val session = call.requireOwnerRole() ?: return@get
 
                 try {
-                    val allProps = PropiedadesService.listarPropiedades()
+                    val allProps = PropertiesService.listarPropiedades()
                     val myProps = allProps.filter { it.ownerId == session.id }
 
                     call.respond(HttpStatusCode.OK, myProps.map { it.toOwnerPropertyResponse() })
@@ -106,7 +106,7 @@ fun Route.ownerRouting() {
                 }
 
                 try {
-                    val property = PropiedadesService.buscarPropiedadPorId(propertyId)
+                    val property = PropertiesService.buscarPropiedadPorId(propertyId)
 
                     if (property == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Propiedad no encontrada"))
@@ -125,7 +125,7 @@ fun Route.ownerRouting() {
                     // Delete the property
                     // Note: You'll need to add this method to PropiedadesService
                     // For now, calling DAO directly
-                    com.ProjV.data.PropiedadesDAO.eliminarPropiedad(propertyId)
+                    com.ProjV.data.PropertiesDAO.eliminarPropiedad(propertyId)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -151,7 +151,7 @@ fun Route.ownerRouting() {
 
                 // Validation: Owner must own the property
                 if (req.propertyId != null) {
-                    val prop = PropiedadesService.buscarPropiedadPorId(req.propertyId)
+                    val prop = PropertiesService.buscarPropiedadPorId(req.propertyId)
                     if (prop == null || prop.ownerId != session.id) {
                         call.respond(
                             HttpStatusCode.Forbidden,
@@ -162,7 +162,7 @@ fun Route.ownerRouting() {
                 }
 
                 try {
-                    val newHousehold = HogaresDTO(
+                    val newHousehold = HouseholdsDTO(
                         id = 0,
                         name = req.name,
                         createdBy = session.id!!,
@@ -170,7 +170,7 @@ fun Route.ownerRouting() {
                         householdsCreatedAt = LocalDateTime.now()
                     )
 
-                    val id = HogaresService.registrarHogar(newHousehold)
+                    val id = HouseholdService.registrarHogar(newHousehold)
 
                     if (id > 0) {
                         call.respond(
@@ -204,7 +204,7 @@ fun Route.ownerRouting() {
                 }
 
                 try {
-                    val household = HogaresService.buscarHogarPorId(householdId)
+                    val household = HouseholdService.buscarHogarPorId(householdId)
 
                     if (household == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
@@ -261,7 +261,7 @@ fun Route.ownerRouting() {
                 }
 
                 try {
-                    val household = HogaresService.buscarHogarPorId(householdId)
+                    val household = HouseholdService.buscarHogarPorId(householdId)
 
                     if (household == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
@@ -280,7 +280,7 @@ fun Route.ownerRouting() {
                     // Delete household
                     // Note: This will cascade delete members due to ON DELETE CASCADE
                     // You'll need to add this method to HogaresDAO
-                    com.ProjV.data.HogaresDAO.eliminarHogar(householdId)
+                    com.ProjV.data.HouseholdDAO.eliminarHogar(householdId)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -308,7 +308,7 @@ fun Route.ownerRouting() {
                 }
 
                 try {
-                    val household = HogaresService.buscarHogarPorId(householdId)
+                    val household = HouseholdService.buscarHogarPorId(householdId)
 
                     if (household == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
@@ -396,7 +396,7 @@ data class TenantInfo(
     val role: String
 )
 
-private fun PropiedadesDTO.toOwnerPropertyResponse(): OwnerPropertyResponse {
+private fun PropertiesDTO.toOwnerPropertyResponse(): OwnerPropertyResponse {
     return OwnerPropertyResponse(
         id = this.id,
         title = this.title,

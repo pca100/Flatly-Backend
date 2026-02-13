@@ -3,8 +3,7 @@ package com.ProjV.routes
 import com.ProjV.data.BillSplitsDAO
 import com.ProjV.data.HouseholdMemberDAO
 import com.ProjV.plugins.requireStudentRole
-import com.ProjV.services.HogaresService
-import com.ProjV.domain.HogaresDTO
+import com.ProjV.services.HouseholdService
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*
@@ -28,7 +27,7 @@ fun Route.studentRouting() {
                 val session = call.requireStudentRole() ?: return@post
                 val request = call.receive<JoinHouseholdRequest>()
 
-                val hogar = HogaresService.buscarHogarPorId(request.householdId)
+                val hogar = HouseholdService.buscarHogarPorId(request.householdId)
                 if (hogar == null) {
                     call.respond(HttpStatusCode.NotFound, mapOf("error" to "Hogar no encontrado"))
                     return@post
@@ -65,7 +64,7 @@ fun Route.studentRouting() {
                     val myHouseholdId = householdIds.firstOrNull()
 
                     if (myHouseholdId != null) {
-                        val hogar = HogaresService.buscarHogarPorId(myHouseholdId)
+                        val hogar = HouseholdService.buscarHogarPorId(myHouseholdId)
                         if (hogar != null) {
                             // Get household members
                             val members = HouseholdMemberDAO.getMembersByHousehold(myHouseholdId)

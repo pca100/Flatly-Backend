@@ -1,29 +1,29 @@
 package com.ProjV.services
 
-import com.ProjV.data.HogaresDAO
-import com.ProjV.domain.HogaresDTO
+import com.ProjV.data.HouseholdDAO
+import com.ProjV.domain.HouseholdsDTO
 import kotlin.collections.any
 import com.ProjV.data.HouseholdMemberDAO
-import com.ProjV.data.UsuariosDAO
+import com.ProjV.data.UsersDAO
 
 /**
  * Capa de Servicio: Aquí reside la lógica de negocio.
  * Se encarga de validar datos y coordinar las llamadas al DAO.
  */
-object HogaresService {
+object HouseholdService {
 
     /**
      * Obtiene todos los Hogares. Podría aplicar filtros o lógica adicional.
      */
-    fun listarHogares(): List<HogaresDTO> {
-        return HogaresDAO.seleccionarTodosHogares()
+    fun listarHogares(): List<HouseholdsDTO> {
+        return HouseholdDAO.seleccionarTodosHogares()
     }
 
     /**
      * Busca un Hogares por ID.
      */
-    fun buscarHogarPorId(id: Long): HogaresDTO? {
-        return HogaresDAO.seleccionarHogarPorId(id)
+    fun buscarHogarPorId(id: Long): HouseholdsDTO? {
+        return HouseholdDAO.seleccionarHogarPorId(id)
     }
 
     /**
@@ -32,12 +32,12 @@ object HogaresService {
      */
 
     //recordatorio necesitamos aplicar la conexion con la verificacion de vivienda
-    fun registrarHogar(Hogar: HogaresDTO): Long {
+    fun registrarHogar(Hogar: HouseholdsDTO): Long {
         // Ejemplo de regla de negocio: Comprobar si el id ya está en la lista
-        val existe = UsuariosDAO.seleccionarTodos().any { it.id == Hogar.id }
+        val existe = UsersDAO.seleccionarTodos().any { it.id == Hogar.id }
         if (existe) return -1
 
-        return HogaresDAO.insertarHogar(Hogar)
+        return HouseholdDAO.insertarHogar(Hogar)
     }
 
 

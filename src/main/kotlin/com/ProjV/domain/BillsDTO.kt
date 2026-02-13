@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 import java.time.LocalDate
 
 @Serializable
-data class FacturasDTO(
+data class BillsDTO(
     val id: Long,
     val household_id: Long,
     val type: Type,//en facturas table

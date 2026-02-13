@@ -13,7 +13,7 @@ fun main(args: Array<String>) {
 fun Application.module() {
     try {
         println("Starting database connection from module...")
-        ConexionDB.conectar()
+        ConexionDB.connect()
     } catch (e: Exception) {
         println("CRITICAL ERROR: Could not connect to DB: ${e.message}")
     }

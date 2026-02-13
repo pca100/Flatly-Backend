@@ -23,7 +23,7 @@ object ConexionDB {
 
     lateinit var db: Database
 
-    fun conectar() {
+    fun connect() {
 
         try {
             db = Database.connect(

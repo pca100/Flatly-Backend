@@ -1,7 +1,6 @@
 package com.ProjV.data
 
-import org.jetbrains.exposed.sql.Table
-import com.ProjV.domain.HogaresDTO
+import com.ProjV.domain.HouseholdsDTO
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
@@ -10,8 +9,8 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-object HogaresDAO {
-    private fun ResultRow.toHogaresDTO() = HogaresDTO(
+object HouseholdDAO {
+    private fun ResultRow.toHogaresDTO() = HouseholdsDTO(
         id = this[Hogares.id],
         name = this[Hogares.name],
         createdBy = this[Hogares.createdBy],
@@ -19,13 +18,13 @@ object HogaresDAO {
         householdsCreatedAt = this[Hogares.householdsCreatedAt],
 
     )
-    fun insertarHogar(h: HogaresDTO) = transaction {
+    fun insertarHogar(h: HouseholdsDTO) = transaction {
         Hogares.insert {
             it[name] = h.name
             it[createdBy] = h.createdBy
         }get Hogares.id
     }
-    fun actualizarHogares(h: HogaresDTO) = transaction {
+    fun actualizarHogares(h: HouseholdsDTO) = transaction {
         Hogares.update({ Hogares.id eq h.id }) {
             it[name] = h.name
             it[createdBy] = h.createdBy

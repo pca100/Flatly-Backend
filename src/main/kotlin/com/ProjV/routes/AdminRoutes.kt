@@ -1,11 +1,11 @@
 package com.ProjV.routes
 
 import com.ProjV.data.Role
-import com.ProjV.data.UsuariosDAO
+import com.ProjV.data.UsersDAO
 import com.ProjV.plugins.requireAdminRole
-import com.ProjV.services.UsuariosService
-import com.ProjV.services.PropiedadesService
-import com.ProjV.domain.UsuariosDTO
+import com.ProjV.services.UsersService
+import com.ProjV.services.PropertiesService
+import com.ProjV.domain.UsersDTO
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.response.*
@@ -30,7 +30,7 @@ fun Route.adminRouting() {
                 call.requireAdminRole() ?: return@get
 
                 try {
-                    val usuarios = UsuariosService.listarUsuarios()
+                    val usuarios = UsersService.listarUsuarios()
                     call.respond(HttpStatusCode.OK, usuarios.map { it.toAdminResponse() })
                 } catch (e: Exception) {
                     call.application.environment.log.error("Admin List Users Error", e)
@@ -52,7 +52,7 @@ fun Route.adminRouting() {
                 }
 
                 try {
-                    val usuario = UsuariosService.buscarPorId(userId)
+                    val usuario = UsersService.buscarPorId(userId)
 
                     if (usuario != null) {
                         call.respond(HttpStatusCode.OK, usuario.toAdminResponse())
@@ -89,7 +89,7 @@ fun Route.adminRouting() {
                 }
 
                 try {
-                    val usuario = UsuariosService.buscarPorId(userId)
+                    val usuario = UsersService.buscarPorId(userId)
 
                     if (usuario == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Usuario no encontrado"))
@@ -97,7 +97,7 @@ fun Route.adminRouting() {
                     }
 
                     // Perform deletion
-                    val deleted = UsuariosService.borrarUsuario(userId)
+                    val deleted = UsersService.borrarUsuario(userId)
 
                     if (deleted > 0) {
                         call.respond(
@@ -132,7 +132,7 @@ fun Route.adminRouting() {
 
                 try {
                     val request = call.receive<ChangeRoleRequest>()
-                    val usuario = UsuariosService.buscarPorId(userId)
+                    val usuario = UsersService.buscarPorId(userId)
 
                     if (usuario == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Usuario no encontrado"))
@@ -161,7 +161,7 @@ fun Route.adminRouting() {
 
                     // Update role
                     // Note: You'll need to add this method to UsuariosDAO
-                    UsuariosDAO.actualizarRol(userId, newRole)
+                    UsersDAO.actualizarRol(userId, newRole)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -190,8 +190,8 @@ fun Route.adminRouting() {
                 call.requireAdminRole() ?: return@get
 
                 try {
-                    val usuarios = UsuariosService.listarUsuarios()
-                    val propiedades = PropiedadesService.listarPropiedades()
+                    val usuarios = UsersService.listarUsuarios()
+                    val propiedades = PropertiesService.listarPropiedades()
 
                     val stats = SystemStats(
                         totalUsers = usuarios.size,
@@ -222,8 +222,8 @@ fun Route.adminRouting() {
                 call.requireAdminRole() ?: return@get
 
                 try {
-                    val usuarios = UsuariosService.listarUsuarios()
-                    val propiedades = PropiedadesService.listarPropiedades()
+                    val usuarios = UsersService.listarUsuarios()
+                    val propiedades = PropertiesService.listarPropiedades()
 
                     // Group properties by city
                     val propertiesByCity = propiedades.groupBy { it.city }
@@ -272,7 +272,7 @@ fun Route.adminRouting() {
                 call.requireAdminRole() ?: return@get
 
                 try {
-                    val propiedades = PropiedadesService.listarPropiedades()
+                    val propiedades = PropertiesService.listarPropiedades()
                     call.respond(HttpStatusCode.OK, propiedades)
                 } catch (e: Exception) {
                     call.application.environment.log.error("Admin List Properties Error", e)
@@ -294,14 +294,14 @@ fun Route.adminRouting() {
                 }
 
                 try {
-                    val property = PropiedadesService.buscarPropiedadPorId(propertyId)
+                    val property = PropertiesService.buscarPropiedadPorId(propertyId)
 
                     if (property == null) {
                         call.respond(HttpStatusCode.NotFound, mapOf("error" to "Propiedad no encontrada"))
                         return@delete
                     }
 
-                    com.ProjV.data.PropiedadesDAO.eliminarPropiedad(propertyId)
+                    com.ProjV.data.PropertiesDAO.eliminarPropiedad(propertyId)
 
                     call.respond(
                         HttpStatusCode.OK,
@@ -360,7 +360,7 @@ data class DetailedSystemStats(
     val generatedAt: String
 )
 
-private fun UsuariosDTO.toAdminResponse(): AdminUserResponse {
+private fun UsersDTO.toAdminResponse(): AdminUserResponse {
     return AdminUserResponse(
         id = this.id ?: 0,
         name = this.name,

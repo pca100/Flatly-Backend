@@ -4,9 +4,9 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 @Serializable
-data class HoseholdMemberDTO(
-    val householdId: Long,
+data class FavoritesDTO(
     val userId: Long,
+    val propertyId: Long,
     @Serializable(with = LocalDateTimeSerializer::class)
-    val joinedAt: LocalDateTime
+    val createdAt: LocalDateTime
 )

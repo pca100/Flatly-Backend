@@ -3,8 +3,6 @@ package com.ProjV.data
 import org.jetbrains.exposed.sql.Table
 import org.jetbrains.exposed.sql.javatime.datetime
 import java.time.LocalDateTime
-import org.jetbrains.exposed.sql.javatime.datetime
-import java.math.BigDecimal
 
 object Propiedades : Table("properties") {
 

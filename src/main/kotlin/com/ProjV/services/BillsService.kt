@@ -1,4 +1,4 @@
-object FacturasService {
+object BillsService {
 /*
     fun createBillWithSplits(
         factura: FacturasDTO,

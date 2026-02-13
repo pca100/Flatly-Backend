@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 @Serializable
-data class UsuariosDTO(
+data class UsersDTO(
     val id: Long? = null,
     val role: Role,
     val name: String,

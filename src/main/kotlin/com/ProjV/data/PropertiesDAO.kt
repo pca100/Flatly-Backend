@@ -1,19 +1,17 @@
 package com.ProjV.data
 
-import com.ProjV.domain.PropiedadesDTO
+import com.ProjV.domain.PropertiesDTO
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
-import kotlin.Int
 
-object PropiedadesDAO {
-    private fun ResultRow.toPropiedadesDTO() = PropiedadesDTO(
+object PropertiesDAO {
+    private fun ResultRow.toPropiedadesDTO() = PropertiesDTO(
         id = this[Propiedades.id],
         ownerId = this[Propiedades.ownerId],
         title = this[Propiedades.title],
@@ -33,7 +31,7 @@ object PropiedadesDAO {
         isFurnished = this[Propiedades.isFurnished],
     )
 
-    fun insertarPropiedad(p: PropiedadesDTO) = transaction {
+    fun insertarPropiedad(p: PropertiesDTO) = transaction {
         Propiedades.insert {
             it[ownerId] = p.ownerId
             it[title] = p.title
@@ -53,7 +51,7 @@ object PropiedadesDAO {
         } get Propiedades.id
     }
 
-    fun actualizar(id: Long, p: PropiedadesDTO) = transaction {
+    fun actualizar(id: Long, p: PropertiesDTO) = transaction {
         Propiedades.update({ Propiedades.id eq id }) {
             it[ownerId] = p.ownerId
             it[title] = p.title
@@ -83,7 +81,7 @@ object PropiedadesDAO {
             .singleOrNull()
     }
 
-    fun seleccionarPorOwnerId(idOwner: Long): List<PropiedadesDTO> = transaction {
+    fun seleccionarPorOwnerId(idOwner: Long): List<PropertiesDTO> = transaction {
         Propiedades.selectAll().where { Propiedades.ownerId eq idOwner }
             .map { it.toPropiedadesDTO() }
     }
@@ -94,7 +92,7 @@ object PropiedadesDAO {
 
     fun resultRowToDTO(row: ResultRow) = row.toPropiedadesDTO()
 
-    fun seleccionarPorLatitude(lat: Double, lon: Double): PropiedadesDTO? = transaction {
+    fun seleccionarPorLatitude(lat: Double, lon: Double): PropertiesDTO? = transaction {
         Propiedades.selectAll().where {
             (Propiedades.latitude eq lat.toBigDecimal()) and (Propiedades.longitude eq lon.toBigDecimal())
         }

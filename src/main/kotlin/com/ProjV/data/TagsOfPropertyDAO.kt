@@ -1,16 +1,14 @@
 package com.ProjV.data
 
-import com.ProjV.domain.TagsDePropiedadDTO
+import com.ProjV.domain.TagsOfPropertyDTO
 import com.ProjV.domain.TagsDTO
-import com.ProjV.domain.HogaresDTO
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
-import kotlin.text.set
 
-object TagsDePropiedadDAO {
-    private fun ResultRow.toTagsDePropiedadDTO() = TagsDePropiedadDTO(
+object TagsOfPropertyDAO {
+    private fun ResultRow.toTagsDePropiedadDTO() = TagsOfPropertyDTO(
         propertyId = this[TagsDePropiedad.propertyId],
         tagId = this[TagsDePropiedad.tagId],
     )

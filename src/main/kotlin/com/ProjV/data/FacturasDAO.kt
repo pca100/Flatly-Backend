@@ -1,6 +1,6 @@
 package com.ProjV.data
 
-import com.ProjV.domain.FacturasDTO
+import com.ProjV.domain.BillsDTO
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
@@ -11,7 +11,7 @@ import org.jetbrains.exposed.sql.update
 
 object FacturasDAO {
     
-    private fun ResultRow.toFacturasDTO() = FacturasDTO(
+    private fun ResultRow.toFacturasDTO() = BillsDTO(
         id = this[Facturas.id],
         household_id = this[Facturas.householdId],
         type = this[Facturas.type],
@@ -23,7 +23,7 @@ object FacturasDAO {
         created_at = this[Facturas.createdBillsAt],
     )
 
-    fun crearFactura(f: FacturasDTO) = transaction {
+    fun crearFactura(f: BillsDTO) = transaction {
         Facturas.insert {
             it[householdId] = f.household_id
             it[type] = f.type
@@ -35,7 +35,7 @@ object FacturasDAO {
         } get Facturas.id
     }
 
-    fun actualizarFactura(id: Long, f: FacturasDTO) = transaction {
+    fun actualizarFactura(id: Long, f: BillsDTO) = transaction {
         Facturas.update({ Facturas.id eq id }) {
             it[householdId] = f.household_id
             it[type] = f.type

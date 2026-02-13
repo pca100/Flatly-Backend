@@ -1,14 +1,14 @@
 package com.ProjV.routes
 
 import com.ProjV.domain.UserSession
-import com.ProjV.domain.UsuariosDTO
-import com.ProjV.domain.request.ActualizarUsuarioRequest
+import com.ProjV.domain.UsersDTO
+import com.ProjV.domain.request.UpdateUserRequest
 import com.ProjV.domain.request.LoginRequest
 import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.firebase.FirebaseAuthService
 import com.ProjV.firebase.FirebaseTokenRequest
-import com.ProjV.services.FavoritosService
-import com.ProjV.services.UsuariosService
+import com.ProjV.services.FavoritesService
+import com.ProjV.services.UsersService
 import io.ktor.http.*
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.*
@@ -19,7 +19,7 @@ import io.ktor.server.sessions.*
 import kotlinx.serialization.Serializable
 
 fun Route.usuarioRouting() {
-    val service = UsuariosService
+    val service = UsersService
 
     route("/users") {
 
@@ -193,7 +193,7 @@ fun Route.usuarioRouting() {
             put("/me") {
                 val session = call.requireSession() ?: return@put
                 try {
-                    val updateReq = call.receive<ActualizarUsuarioRequest>()
+                    val updateReq = call.receive<UpdateUserRequest>()
                     val filas = service.actualizarUsuario(session.email, updateReq)
 
                     if (filas > 0) {
@@ -229,7 +229,7 @@ fun Route.usuarioRouting() {
             get("/me/favorites") {
                 val session = call.requireSession() ?: return@get
                 try {
-                    val favorites = FavoritosService.getUserFavorites(session.id!!)
+                    val favorites = FavoritesService.getUserFavorites(session.id!!)
                     call.respond(HttpStatusCode.OK, favorites)
                 } catch (e: Exception) {
                     call.respond(HttpStatusCode.InternalServerError, "Error al obtener favoritos")
@@ -245,7 +245,7 @@ fun Route.usuarioRouting() {
                 val propertyId = call.parameters["propertyId"]?.toLongOrNull()
 
                 if (propertyId != null) {
-                    FavoritosService.addFavorite(session.id!!, propertyId)
+                    FavoritesService.addFavorite(session.id!!, propertyId)
                     call.respond(HttpStatusCode.Created, mapOf("message" to "Añadido a favoritos"))
                 } else {
                     call.respond(HttpStatusCode.BadRequest, "ID inválido")
@@ -261,7 +261,7 @@ fun Route.usuarioRouting() {
                 val propertyId = call.parameters["propertyId"]?.toLongOrNull()
 
                 if (propertyId != null) {
-                    FavoritosService.removeFavorite(session.id!!, propertyId)
+                    FavoritesService.removeFavorite(session.id!!, propertyId)
                     call.respond(HttpStatusCode.OK, mapOf("message" to "Eliminado de favoritos"))
                 } else {
                     call.respond(HttpStatusCode.BadRequest, "ID inválido")
@@ -287,7 +287,7 @@ private suspend fun ApplicationCall.requireSession(): UserSession? {
     return session
 }
 
-private fun UsuariosDTO.toUserSession(): UserSession {
+private fun UsersDTO.toUserSession(): UserSession {
     return UserSession(email = this.email, id = this.id, role = this.role)
 }
 
@@ -295,7 +295,7 @@ private fun UsuariosDTO.toUserSession(): UserSession {
  * Converts internal DTO to Safe Response DTO.
  * Converts LocalDateTime to String to prevent 500 Serialization Error.
  */
-private fun UsuariosDTO.toResponse(): UserResponse {
+private fun UsersDTO.toResponse(): UserResponse {
     return UserResponse(
         id = this.id ?: 0,
         name = this.name,

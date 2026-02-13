@@ -5,7 +5,7 @@ import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
 
-object ImagenesPropiedadDAO {
+object PropertyImagesDAO {
 
     private fun ResultRow.toPropertyImageDTO() = PropertyImageDTO(
         id = this[PropertyImages.id],
