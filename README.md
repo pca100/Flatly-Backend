@@ -12,30 +12,30 @@
 
 ## Tabla de Contenidos
 
-- [Descripcion del Proyecto](#descripcion-del-proyecto)
+- [Descripción del Proyecto](#descripción-del-proyecto)
 - [Equipo de Desarrollo](#equipo-de-desarrollo)
-- [Introduccion Teorica](#introduccion-teorica)
-- [Tecnologias y Stack](#tecnologias-y-stack)
+- [Introducción Teórica](#introducción-teórica)
+- [Tecnologías y Stack](#tecnologías-y-stack)
 - [Arquitectura e Infraestructura](#arquitectura-e-infraestructura)
 - [Modelo de Datos](#modelo-de-datos)
-- [Configuracion y Puesta en Marcha](#configuracion-y-puesta-en-marcha)
-- [Documentacion de la API](#documentacion-de-la-api)
-- [Gestion de Respuestas y Errores](#gestion-de-respuestas-y-errores)
-- [Seguridad y Autenticacion](#seguridad-y-autenticacion)
-- [Conexion con la App Cliente](#conexion-con-la-app-cliente)
+- [Configuración y Puesta en Marcha](#configuración-y-puesta-en-marcha)
+- [Documentación de la API](#documentación-de-la-api)
+- [Gestión de Respuestas y Errores](#gestión-de-respuestas-y-errores)
+- [Seguridad y Autenticación](#seguridad-y-autenticación)
+- [Conexión con la App Cliente](#conexión-con-la-app-cliente)
 - [Conclusiones](#conclusiones)
 
 ---
 
-## Descripcion del Proyecto
+## Descripción del Proyecto
 
-**Flatly** es una aplicacion diseñada para facilitar la convivencia, la busqueda de piso y el control de gastos compartidos entre estudiantes y propietarios. El sistema se divide en dos modulos funcionales principales:
+**Flatly** es una aplicación diseñada para facilitar la convivencia, la búsqueda de piso y el control de gastos compartidos entre estudiantes y propietarios. El sistema se divide en dos módulos funcionales principales:
 
-**Modulo de busqueda de pisos:** Permite a los estudiantes explorar, filtrar y guardar propiedades publicadas por propietarios registrados. Los propietarios pueden publicar sus viviendas, adjuntar imagenes, etiquetarlas con caracteristicas y gestionar su disponibilidad.
+**Módulo de búsqueda de pisos:** Permite a los estudiantes explorar, filtrar y guardar propiedades públicadas por propietarios registrados. Los propietarios pueden públicar sus viviendas, adjuntar imágenes, etiquetarlas con características y gestiónar su disponibilidad.
 
-**Modulo de gestion de gastos:** Permite a los miembros de un hogar compartido registrar y dividir los gastos del piso (alquiler, luz, agua, internet, etc.), consultar estadisticas de consumo y recibir recordatorios de vencimiento.
+**Módulo de gestión de gastos:** Permite a los miembros de un hogar compartido registrar y dividir los gastos del piso (alquiler, luz, agua, internet, etc.), consultar estadísticas de consumo y recibir recordatorios de vencimiento.
 
-Este repositorio contiene exclusivamente el backend de la aplicacion, desarrollado como parte del modulo de **Acceso a Datos** del ciclo formativo de 2º DAM (curso 2025-2026).
+Este repositorio contiene exclusivamente el backend de la aplicación, desarrollado como parte del módulo de **Acceso a Datos** del ciclo formativo de 2º DAM (curso 2025-2026).
 
 ---
 
@@ -43,59 +43,59 @@ Este repositorio contiene exclusivamente el backend de la aplicacion, desarrolla
 
 | Nombre |
 |---|
-| Saul Perez |
+| Saúl Perez |
 | Pablo Conejos |
 | Alejandro Bono |
 | Paula Benlloch |
-| Hugo Catalan |
+| Hugo Catalán |
 
-**Modulo:** Acceso a Datos  
+**Módulo:** Acceso a Datos  
 **Curso y grupo:** 2025-2026 — 2º DAM
 
 ---
 
-## Introduccion Teorica
+## Introducción Teórica
 
 ### ORM y Exposed
 
-Un ORM (Object-Relational Mapper) es una capa de abstraccion que permite interactuar con una base de datos relacional utilizando objetos del lenguaje de programacion en lugar de sentencias SQL directas. En este proyecto se utiliza **Exposed**, el ORM oficial de JetBrains para Kotlin.
+Un ORM (Object-Relational Mapper) es una capa de abstracción que permite interactuar con una base de datos relacional utilizando objetos del lenguaje de programación en lugar de sentencias SQL directas. En este proyecto se utiliza **Exposed**, el ORM oficial de JetBrains para Kotlin.
 
-Frente a las consultas JDBC tradicionales, Exposed ofrece varias ventajas significativas: el codigo es mas seguro frente a inyecciones SQL ya que las consultas se construyen de forma tipada, la refactorizacion es mas sencilla al tratarse de codigo Kotlin puro, y la gestion de transacciones queda encapsulada de forma declarativa. Exposed ofrece dos APIs: la DSL (para consultas declarativas) y la DAO (para trabajo orientado a objetos), pudiendo combinarse segun la necesidad.
+Frente a las consultas JDBC tradicionales, Exposed ofrece varias ventajas significativas: el código es más seguro frente a inyecciones SQL ya que las consultas se construyen de forma tipada, la refactorización es más sencilla al tratarse de código Kotlin puro, y la gestión de transacciones queda encapsulada de forma declarativa. Exposed ofrece dos APIs: la DSL (para consultas declarativas) y la DAO (para trabajo orientado a objetos), pudiendo combinarse según la necesidad.
 
 ### Modelado de Datos
 
-Un esquema bien diseñado garantiza la **integridad referencial** (ninguna fila puede referenciar un dato que no existe) y la **normalizacion** (evitar redundancia de datos y anomalias de actualizacion). En Flatly, el modelo sigue la tercera forma normal: cada tabla representa una unica entidad, los atributos dependen exclusivamente de la clave primaria, y las relaciones N:M se resuelven mediante tablas intermedias con claves primarias compuestas (`property_tags`, `favorites`, `household_members`, `bill_splits`).
+Un esquema bien diseñado garantiza la **integridad referencial** (ninguna fila puede referenciar un dato que no existe) y la **normalización** (evitar redundancia de datos y anomalías de actualización). En Flatly, el modelo sigue la tercera forma normal: cada tabla representa una única entidad, los atributos dependen exclusivamente de la clave primaria, y las relaciones N:M se resuelven mediante tablas intermedias con claves primarias compuestas (`property_tags`, `favorites`, `household_members`, `bill_splits`).
 
 ### Arquitectura API REST y Ktor
 
-Una API REST expone recursos a traves del protocolo HTTP utilizando sus metodos semanticos: `GET` para lectura, `POST` para creacion, `PUT`/`PATCH` para actualizacion y `DELETE` para eliminacion. Las respuestas se codifican en JSON, lo que permite el consumo desde cualquier plataforma cliente.
+Una API REST expone recursos a traves del protocolo HTTP utilizando sus metodos semánticos: `GET` para lectura, `POST` para creación, `PUT`/`PATCH` para actualización y `DELETE` para eliminación. Las respuestas se codifican en JSON, lo que permite el consumo desde cualquier plataforma cliente.
 
-**Ktor** es un framework asincrono para servidores HTTP escrito en Kotlin y basado en corrutinas. La asincronía es clave en servidores modernos: permite atender miles de peticiones concurrentes sin bloquear hilos del sistema operativo, lo que reduce el consumo de recursos y mejora la escalabilidad.
+**Ktor** es un framework asíncrono para servidores HTTP escrito en Kotlin y basado en corrutinas. La asincronía es clave en servidores modernos: permite atender miles de peticiónes concurrentes sin bloquear hilos del sistema operativo, lo que reduce el consumo de recursos y mejora la escalabilidad.
 
-El patron de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al contexto backend: el Modelo son las tablas Exposed y los DTOs, la Vista es la representacion JSON de los recursos, y el Controlador son las rutas Ktor que coordinan la logica de negocio.
+El patrón de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al contexto backend: el Modelo son las tablas Exposed y los DTOs, la Vista es la representación JSON de los recursos, y el Controlador son las rutas Ktor que coordinan la lógica de negocio.
 
 ---
 
-## Tecnologias y Stack
+## Tecnologías y Stack
 
 ### Backend
 
 - **Lenguaje:** Kotlin 2.2.21
 - **Framework Web:** Ktor 3.3.3
 - **ORM:** Exposed 0.52.0
-- **Base de Datos:** MySQL 8.0 (AWS RDS en produccion)
+- **Base de Datos:** MySQL 8.0 (AWS RDS en producción)
 - **Hashing de Contraseñas:** jBCrypt 0.4
 
 ### Infraestructura
 
-- **Contenedorizacion:** Docker y Docker Compose
+- **Contenedorización:** Docker y Docker Compose
 - **Red de Pruebas:** Radmin VPN
 - **Hosting de Base de Datos:** AWS RDS
 
 ### Frontend (repositorio separado)
 
 - **Framework:** Angular / TypeScript
-- **Plataformas:** Web y Movil
+- **Plataformás:** Web y Móvil
 
 ### Dependencias principales (`build.gradle.kts`)
 
@@ -124,7 +124,7 @@ implementation("io.ktor:ktor-client-core")
 implementation("io.ktor:ktor-client-cio")
 ```
 
-### Generacion del ejecutable (ShadowJar)
+### Generación del ejecutable (ShadowJar)
 
 El proyecto utiliza el plugin `shadow` de Gradle para generar un JAR ejecutable autocontenido (fat JAR) con todas las dependencias incluidas:
 
@@ -140,7 +140,7 @@ java -jar build/libs/flatly-backend-all.jar
 
 ### Arquitectura Modular por Capas
 
-El codigo esta organizado en cuatro capas bien diferenciadas:
+El código esta organizado en cuatro capas bien diferenciadas:
 
 ```
 src/
@@ -155,14 +155,14 @@ src/
 
 - **Capa de Datos (DAO):** Toda interaccion con la base de datos pasa por Exposed. Ninguna ruta accede directamente a la BD.
 - **Capa de Dominio (DTO):** Clases de datos serializables que definen la estructura de los JSON de entrada y salida.
-- **Capa de Servicio:** Contiene la logica de negocio (validaciones de rol, calculos de reparto, reglas de acceso).
-- **Controladores (Routes):** Definen los endpoints y delegan la logica al servicio correspondiente.
+- **Capa de Servicio:** Contiene la lógica de negocio (validaciones de rol, calculos de reparto, reglas de acceso).
+- **Controladores (Routes):** Definen los endpoints y delegan la lógica al servicio correspondiente.
 
 ### Entorno Docker
 
-El despliegue local se gestiona mediante dos contenedores coordinados con Docker Compose:
+El despliegue local se gestióna mediante dos contenedores coordinados con Docker Compose:
 
-| Contenedor | Imagen | Puerto | Descripcion |
+| Contenedor | Imagen | Puerto | Descripción |
 |---|---|---|---|
 | `api-backend` | Custom Dockerfile | 8080 | Servidor Ktor |
 | `mysql_db` | mysql:8.0 | 3306 | Base de datos MySQL |
@@ -188,9 +188,9 @@ El despliegue local se gestiona mediante dos contenedores coordinados con Docker
     via Radmin VPN (desarrollo) / AWS RDS (produccion)
 ```
 
-### Conexion mediante Radmin VPN
+### Conexión mediante Radmin VPN
 
-Para las pruebas de integracion con el cliente Angular, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones complejas ni despliegues en la nube durante el desarrollo.
+Para las pruebas de integración con el cliente Angular, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciónes complejas ni despliegues en la nube durante el desarrollo.
 
 ---
 
@@ -198,16 +198,16 @@ Para las pruebas de integracion con el cliente Angular, se utiliza Radmin VPN. E
 
 ### Esquema Relacional
 
-El modelo cuenta con 10 tablas que cubren las dos areas funcionales de la aplicacion: busqueda de pisos y gestion de gastos compartidos.
+El modelo cuenta con 10 tablas que cubren las dos areas funcionales de la aplicación: búsqueda de pisos y gestión de gastos compartidos.
 
-| Tabla | Descripcion | Relaciones |
+| Tabla | Descripción | Relaciones |
 |---|---|---|
-| `users` | Usuarios del sistema (estudiantes, propietarios, admins) | Origen de la mayoria de relaciones |
-| `properties` | Pisos publicados por propietarios | N:1 con `users` |
+| `users` | Usuarios del sistema (estudiantes, propietarios, admins) | Origen de la mayoría de relaciones |
+| `properties` | Pisos públicados por propietarios | N:1 con `users` |
 | `tags` | Etiquetas descriptivas (ascensor, terraza...) | N:M con `properties` via `property_tags` |
 | `property_tags` | Tabla intermedia piso-etiqueta | FK a `properties` y `tags` |
 | `favorites` | Pisos guardados por estudiantes | N:M entre `users` y `properties` |
-| `property_images` | Imagenes asociadas a cada piso | N:1 con `properties` |
+| `property_images` | Imágenes asociadas a cada piso | N:1 con `properties` |
 | `households` | Grupos de convivencia compartida | FK a `users` y opcionalmente a `properties` |
 | `household_members` | Miembros de cada hogar | N:M entre `households` y `users` |
 | `bills` | Gastos registrados en un hogar | N:1 con `households` |
@@ -394,14 +394,14 @@ CREATE INDEX idx_bill_splits_user ON bill_splits (user_id);
 
 ---
 
-## Configuracion y Puesta en Marcha
+## Configuración y Puesta en Marcha
 
 ### Requisitos previos
 
 - Docker y Docker Compose instalados
 - Git
 
-### Pasos de instalacion
+### Pasos de instalación
 
 **1. Clonar el repositorio:**
 
@@ -412,7 +412,7 @@ cd flatly-backend
 
 **2. Configurar variables de entorno:**
 
-Crear un archivo `.env` en la raiz del proyecto:
+Crear un archivo `.env` en la raíz del proyecto:
 
 ```env
 DB_HOST=mysql_db
@@ -428,7 +428,7 @@ DB_PASSWORD=${DB_PASSWORD}
 docker-compose up --build -d
 ```
 
-El script `init.sql` se ejecuta automaticamente al crear el contenedor de MySQL por primera vez.
+El script `init.sql` se ejecuta automáticamente al crear el contenedor de MySQL por primera vez.
 
 **4. Verificar que los servicios estan activos:**
 
@@ -492,26 +492,26 @@ docker-compose up -d --build
 
 ---
 
-## Documentacion de la API
+## Documentación de la API
 
-Todas las rutas protegidas requieren una sesion activa mediante Cookie (`USER_SESSION`). Las rutas publicas se indican explicitamente.
+Todas las rutas protegidas requieren una sesión activa mediante Cookie (`USER_SESSION`). Las rutas públicas se indican explicitamente.
 
 La base URL en desarrollo local es `http://localhost:8080`.
 
 ---
 
-### Modulo de Autenticacion (`/users/auth`)
+### Módulo de Autenticación (`/users/auth`)
 
-| Metodo | Ruta | Descripcion | Auth requerida |
+| Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
 | POST | `/users/auth/register` | Registro de nuevo usuario | No |
-| POST | `/users/auth/login` | Inicio de sesion | No |
-| POST | `/users/auth/logout` | Cierre de sesion | Si |
+| POST | `/users/auth/login` | Inicio de sesión | No |
+| POST | `/users/auth/logout` | Cierre de sesión | Si |
 | GET | `/users/auth/me` | Datos del usuario autenticado | Si |
 
 #### POST `/users/auth/register`
 
-**Cuerpo de la peticion:**
+**Cuerpo de la petición:**
 ```json
 {
   "email": "alumno@ejemplo.com",
@@ -533,7 +533,7 @@ La base URL en desarrollo local es `http://localhost:8080`.
 
 #### POST `/users/auth/login`
 
-**Cuerpo de la peticion:**
+**Cuerpo de la petición:**
 ```json
 {
   "email": "alumno@ejemplo.com",
@@ -554,13 +554,13 @@ La base URL en desarrollo local es `http://localhost:8080`.
 }
 ```
 
-La cookie `USER_SESSION` se establece automaticamente en la respuesta.
+La cookie `USER_SESSION` se establece automáticamente en la respuesta.
 
 ---
 
-### Modulo de Propiedades (`/properties`)
+### Módulo de Propiedades (`/properties`)
 
-| Metodo | Ruta | Descripcion | Auth requerida |
+| Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
 | GET | `/properties` | Listar propiedades con filtros opcionales | No |
 | GET | `/properties/{id}` | Ver detalle de una propiedad | No |
@@ -573,9 +573,9 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 #### GET `/properties`
 
-**Parametros de consulta opcionales:**
+**Parámetros de consulta opcionales:**
 
-| Parametro | Tipo | Ejemplo |
+| Parámetro | Tipo | Ejemplo |
 |---|---|---|
 | `city` | String | `Valencia` |
 | `zone` | String | `Benimaclet` |
@@ -591,7 +591,7 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
     "id": 5,
     "ownerId": 2,
     "title": "Atico luminoso cerca de la Universidad",
-    "description": "4 habitaciones, 2 banos, totalmente amueblado.",
+    "description": "4 habitaciones, 2 baños, totalmente amueblado.",
     "priceMonth": 450.00,
     "city": "Valencia",
     "zone": "Benimaclet",
@@ -615,11 +615,11 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 #### POST `/properties`
 
-**Cuerpo de la peticion:**
+**Cuerpo de la petición:**
 ```json
 {
   "title": "Atico luminoso cerca de la Universidad",
-  "description": "4 habitaciones, 2 banos, totalmente amueblado y reformado.",
+  "description": "4 habitaciones, 2 baños, totalmente amueblado y reformado.",
   "priceMonth": 450.0,
   "city": "Valencia",
   "zone": "Benimaclet",
@@ -638,9 +638,9 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 ---
 
-### Modulo de Favoritos (`/users/me/favorites`)
+### Módulo de Favoritos (`/users/me/favorites`)
 
-| Metodo | Ruta | Descripcion | Auth requerida |
+| Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
 | GET | `/users/me/favorites` | Listar pisos guardados | Si (STUDENT) |
 | POST | `/users/me/favorites/{propertyId}` | Guardar un piso | Si (STUDENT) |
@@ -648,9 +648,9 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 ---
 
-### Modulo de Hogares (`/households`)
+### Módulo de Hogares (`/households`)
 
-| Metodo | Ruta | Descripcion | Auth requerida |
+| Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
 | GET | `/households` | Listar hogares del usuario autenticado | Si |
 | GET | `/households/{id}` | Ver detalle de un hogar | Si (miembro) |
@@ -663,7 +663,7 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 #### POST `/households`
 
-**Cuerpo de la peticion:**
+**Cuerpo de la petición:**
 ```json
 {
   "name": "Piso Valencia Estudiantes 2026",
@@ -684,19 +684,19 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 ---
 
-### Modulo de Gastos (`/households/{householdId}/bills`)
+### Módulo de Gastos (`/households/{householdId}/bills`)
 
-| Metodo | Ruta | Descripcion | Auth requerida |
+| Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
 | GET | `/households/{id}/bills` | Listar gastos del hogar | Si (miembro) |
 | POST | `/households/{id}/bills` | Registrar nuevo gasto | Si (miembro) |
 | PUT | `/households/{id}/bills/{billId}` | Actualizar un gasto | Si (creador) |
 | DELETE | `/households/{id}/bills/{billId}` | Eliminar un gasto | Si (creador) |
-| GET | `/households/{id}/bills/stats` | Estadisticas de gastos | Si (miembro) |
+| GET | `/households/{id}/bills/stats` | Estadísticas de gastos | Si (miembro) |
 
 #### POST `/households/{id}/bills`
 
-**Cuerpo de la peticion:**
+**Cuerpo de la petición:**
 ```json
 {
   "type": "ELECTRICITY",
@@ -754,19 +754,19 @@ La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 ---
 
-### Modulo de Administracion (`/admin`)
+### Módulo de Administración (`/admin`)
 
-Accesible unicamente para usuarios con rol `ADMIN`.
+Accesible únicamente para usuarios con rol `ADMIN`.
 
-| Metodo | Ruta | Descripcion |
+| Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/admin/users` | Listar todos los usuarios |
-| GET | `/admin/users/{id}` | Ver usuario especifico |
+| GET | `/admin/users/{id}` | Ver usuario específico |
 | DELETE | `/admin/users/{id}` | Eliminar usuario |
 | PUT | `/admin/users/{id}/role` | Cambiar rol de un usuario |
 | GET | `/admin/properties` | Listar todas las propiedades |
 | DELETE | `/admin/properties/{id}` | Eliminar cualquier propiedad |
-| GET | `/admin/stats` | Estadisticas globales del sistema |
+| GET | `/admin/stats` | Estadísticas globales del sistema |
 
 #### GET `/admin/stats`
 
@@ -785,19 +785,19 @@ Accesible unicamente para usuarios con rol `ADMIN`.
 
 ---
 
-## Gestion de Respuestas y Errores
+## Gestión de Respuestas y Errores
 
-La API utiliza los codigos de estado HTTP estandar y una estructura de error uniforme para facilitar el manejo en el cliente.
+La API utiliza los códigos de estado HTTP estándar y una estructura de error uniforme para facilitar el manejo en el cliente.
 
-### Codigos de estado utilizados
+### Códigos de estado utilizados
 
-| Codigo | Significado | Cuando se usa |
+| Código | Significado | Cuándo se usa |
 |---|---|---|
-| 200 | OK | Peticion exitosa con datos en la respuesta |
+| 200 | OK | Petición exitosa con datos en la respuesta |
 | 201 | Created | Recurso creado correctamente |
-| 204 | No Content | Operacion exitosa sin cuerpo de respuesta (DELETE) |
-| 400 | Bad Request | Cuerpo de la peticion invalido o campos faltantes |
-| 401 | Unauthorized | No hay sesion activa |
+| 204 | No Content | Operación éxitosa sin cuerpo de respuesta (DELETE) |
+| 400 | Bad Request | Cuerpo de la petición inválido o campos faltantes |
+| 401 | Unauthorized | No hay sesión activa |
 | 403 | Forbidden | El usuario no tiene permisos sobre el recurso |
 | 404 | Not Found | El recurso solicitado no existe |
 | 409 | Conflict | El recurso ya existe (email duplicado, favorito repetido) |
@@ -814,7 +814,7 @@ La API utiliza los codigos de estado HTTP estandar y una estructura de error uni
 
 ### Ejemplos de errores comunes
 
-**401 Unauthorized — sesion no activa:**
+**401 Unauthorized — sesión no activa:**
 ```json
 {
   "error": "Autenticacion requerida. Por favor, inicia sesion.",
@@ -849,17 +849,17 @@ La API utiliza los codigos de estado HTTP estandar y una estructura de error uni
 
 ---
 
-## Seguridad y Autenticacion
+## Seguridad y Autenticación
 
 ### Hashing de contraseñas
 
 Las contraseñas nunca se almacenan en texto plano. Se utiliza **jBCrypt** con un factor de coste 12, que incluye un salt aleatorio en cada hash generado.
 
-### Gestion de sesiones con Cookie
+### Gestión de sesiónes con Cookie
 
-Se utiliza autenticacion basada en sesiones mediante cookie `HttpOnly`, lo que protege contra ataques XSS ya que el valor de la cookie no es accesible desde JavaScript del lado del cliente.
+Se utiliza autenticación basada en sesiónes mediante cookie `HttpOnly`, lo que protege contra ataques XSS ya que el valor de la cookie no es accesible desde JavaScript del lado del cliente.
 
-**Configuracion de la sesion:**
+**Configuración de la sesión:**
 ```kotlin
 install(Sessions) {
     cookie<UserSession>("USER_SESSION") {
@@ -870,7 +870,7 @@ install(Sessions) {
 }
 ```
 
-**Estructura interna de la sesion:**
+**Estructura interna de la sesión:**
 ```kotlin
 @Serializable
 data class UserSession(
@@ -880,9 +880,9 @@ data class UserSession(
 )
 ```
 
-### Proteccion de rutas por rol
+### Protección de rutas por rol
 
-Se implementan extension functions que comprueban el rol del usuario antes de ejecutar la logica de negocio. Si la sesion no existe o el rol es insuficiente, la ruta responde inmediatamente con el codigo de error correspondiente.
+Se implementan extension functions que comprueban el rol del usuario antes de ejecutar la lógica de negocio. Si la sesión no existe o el rol es insuficiente, la ruta responde inmediatamente con el código de error correspondiente.
 
 ```kotlin
 // Solo continua si el usuario tiene sesion activa
@@ -897,13 +897,13 @@ call.requireOwnership(resourceOwnerId) ?: return@delete
 
 ---
 
-## Conexion con la App Cliente
+## Conexión con la App Cliente
 
 ### Intercambio de datos JSON
 
-La comunicación entre el backend Ktor y la app Angular se realiza exclusivamente mediante JSON sobre HTTP. Angular utiliza el módulo `HttpClient` de `@angular/common/http` para realizar las peticiones. El cliente incluye automáticamente la cabecera `Content-Type: application/json` en todas las peticiones con cuerpo.
+La comúnicación entre el backend Ktor y la app Angular se realiza exclusivamente mediante JSON sobre HTTP. Angular utiliza el módulo `HttpClient` de `@angular/common/http` para realizar las peticiónes. El cliente incluye automáticamente la cabecera `Content-Type: application/json` en todas las peticiónes con cuerpo.
 
-**Ejemplo de peticion desde Angular:**
+**Ejemplo de petición desde Angular:**
 ```typescript
 // src/app/services/data.ts
 login(body: any) {
@@ -918,9 +918,9 @@ this.data.login({ email: 'user@mail.com', password: '123456' }).subscribe({
 });
 ```
 
-### Gestion de cookies desde Angular
+### Gestión de cookies desde Angular
 
-Dado que la autenticación se basa en cookies, el cliente debe reenviar automáticamente la cookie `USER_SESSION` en cada petición posterior al login. En Angular esto se gestiona mediante el interceptor `credentialsInterceptor`, que añade `withCredentials: true` a todas las peticiones dirigidas al backend.
+Dado que la autenticación se basa en cookies, el cliente debe reenviar automáticamente la cookie `USER_SESSION` en cada petición posterior al login. En Angular esto se gestióna mediante el interceptor `credentialsInterceptor`, que añade `withCredentials: true` a todas las peticiónes dirigidas al backend.
 
 ```typescript
 // src/app/services/credentials-interceptor.ts
@@ -939,9 +939,9 @@ provideHttpClient(
 
 ### Requisitos de red para el despliegue
 
-En **desarrollo local**, tanto el servidor como el dispositivo movil deben estar conectados a la misma red Radmin VPN. La URL base de la API apunta a la IP VPN del equipo que ejecuta el contenedor Docker.
+En **desarrollo local**, tanto el servidor como el dispositivo móvil deben estar conectados a la misma red Radmin VPN. La URL base de la API apunta a la IP VPN del equipo que ejecuta el contenedor Docker.
 
-En **produccion**, el backend se despliega en un servidor con IP publica y la base de datos se aloja en AWS RDS. La app Flutter apunta a la URL publica del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comunicacion.
+En **producción**, el backend se despliega en un servidor con IP pública y la base de datos se aloja en AWS RDS. La app Flutter apunta a la URL pública del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comúnicacion.
 
 ---
 
@@ -949,12 +949,12 @@ En **produccion**, el backend se despliega en un servidor con IP publica y la ba
 
 ### Dificultades encontradas en el mapeo ORM
 
-La principal dificultad fue el manejo de relaciones N:M con Exposed. A diferencia de ORMs como Hibernate, Exposed no gestiona estas relaciones de forma automatica, por lo que fue necesario implementar manualmente las operaciones de insercion y borrado en las tablas intermedias (`property_tags`, `bill_splits`). Tambien requirio atencion la correcta configuracion de las transacciones para garantizar la atomicidad en operaciones que afectan a varias tablas.
+La principal dificultad fue el manejo de relaciones N:M con Exposed. A diferencia de ORMs como Hibernate, Exposed no gestióna estas relaciones de forma automatica, por lo que fue necesario implementar manualmente las operaciónes de inserción y borrado en las tablas intermedias (`property_tags`, `bill_splits`). También requirio atención la correcta configuración de las transacciones para garantizar la atomicidad en operaciónes que afectan a varias tablas.
 
 ### Ventajas de la arquitectura basada en servicios
 
-La separacion en capas demostro su valor desde las primeras iteraciones del desarrollo. Modificar la logica de validacion o de calculo (por ejemplo, cambiar como se calcula el reparto de gastos) no requirio tocar los controladores ni los modelos de datos. Esto facilito tambien las pruebas, ya que cada capa puede probarse de forma aislada. Ktor y las corrutinas de Kotlin permitieron manejar peticiones concurrentes de forma eficiente y con un codigo legible.
+La separación en capas demostro su valor desde las primeras iteraciones del desarrollo. Modificar la lógica de validacion o de calculo (por ejemplo, cambiar como se calcula el reparto de gastos) no requirio tocar los controladores ni los modelos de datos. Esto facilito también las pruebas, ya que cada capa puede probarse de forma aislada. Ktor y las corrutinas de Kotlin permitieron manejar peticiónes concurrentes de forma eficiente y con un código legible.
 
 ### Posibles mejoras futuras
 
-Entre las mejoras identificadas destacan: implementar notificaciones push mediante Firebase Cloud Messaging para recordatorios de vencimiento de gastos, añadir un sistema de valoraciones entre propietarios e inquilinos, introducir paginacion en los endpoints de listado para mejorar el rendimiento con grandes volumenes de datos, y migrar la autenticacion a JWT para facilitar la integracion con plataformas de terceros.
+Entre las mejoras identificadas destacan: implementar notificaciones push mediante Firebase Cloud Messaging para recordatorios de vencimiento de gastos, añadir un sistema de valoraciones entre propietarios e inquilinos, introducir paginación en los endpoints de listado para mejorar el rendimiento con grandes volúmenes de datos, y migrar la autenticación a JWT para facilitar la integración con plataformás de terceros.
