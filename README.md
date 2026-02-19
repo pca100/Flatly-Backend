@@ -4,75 +4,100 @@
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-purple?logo=kotlin)](https://kotlinlang.org/)
 [![Ktor](https://img.shields.io/badge/Ktor-3.3.3-blue?logo=ktor)](https://ktor.io/)
+[![Exposed](https://img.shields.io/badge/Exposed-0.52.0-green)](https://github.com/JetBrains/Exposed)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-orange?logo=mysql)](https://www.mysql.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue?logo=docker)](https://www.docker.com/)
 
 ---
 
-## 📋 Tabla de Contenidos
+## Tabla de Contenidos
 
-- [Descripción del Proyecto](#-descripción-del-proyecto)
-- [Equipo de Desarrollo](#-equipo-de-desarrollo)
-- [Tecnologías y Stack](#-tecnologías-y-stack)
-- [Arquitectura e Infraestructura](#-arquitectura-e-infraestructura)
-- [Modelo de Datos](#-modelo-de-datos)
-- [Configuración y Puesta en Marcha](#-configuración-y-puesta-en-marcha)
-- [Documentación de la API](#-documentación-de-la-api)
-- [Ejemplos de Objetos JSON](#-ejemplos-de-objetos-json)
-- [Gestión de Respuestas y Errores](#-gestión-de-respuestas-y-errores)
-- [Seguridad y Middleware](#-seguridad-y-middleware)
-- [Roadmap](#-roadmap)
-
----
-
-## 🎯 Descripción del Proyecto
-
-**Flatly** es una aplicación diseñada para facilitar la convivencia, la búsqueda de piso y el control de gastos compartidos entre estudiantes y propietarios.
-
-### Funcionalidades Principales
-
-#### Para Estudiantes 🎓
-- Búsqueda y gestión de pisos de forma sencilla
-- Control y división de gastos del piso
-- Estadísticas y recordatorios para una mejor organización
-- Sistema de favoritos para propiedades
-
-#### Para Propietarios 🏠
-- Publicación de viviendas
-- Gestión de inquilinos
-- Creación de hogares (grupos de convivencia)
-- Control de gastos compartidos
+- [Descripcion del Proyecto](#descripcion-del-proyecto)
+- [Equipo de Desarrollo](#equipo-de-desarrollo)
+- [Introduccion Teorica](#introduccion-teorica)
+- [Tecnologias y Stack](#tecnologias-y-stack)
+- [Arquitectura e Infraestructura](#arquitectura-e-infraestructura)
+- [Modelo de Datos](#modelo-de-datos)
+- [Configuracion y Puesta en Marcha](#configuracion-y-puesta-en-marcha)
+- [Documentacion de la API](#documentacion-de-la-api)
+- [Gestion de Respuestas y Errores](#gestion-de-respuestas-y-errores)
+- [Seguridad y Autenticacion](#seguridad-y-autenticacion)
+- [Conexion con la App Cliente](#conexion-con-la-app-cliente)
+- [Conclusiones](#conclusiones)
 
 ---
 
-## 👥 Equipo de Desarrollo
+## Descripcion del Proyecto
 
-- **Saúl Pérez**
-- **Pablo Conejos**
-- **Alejandro Bono**
-- **Paula Benlloch**
-- **Hugo Catalán**
+**Flatly** es una aplicacion diseñada para facilitar la convivencia, la busqueda de piso y el control de gastos compartidos entre estudiantes y propietarios. El sistema se divide en dos modulos funcionales principales:
+
+**Modulo de busqueda de pisos:** Permite a los estudiantes explorar, filtrar y guardar propiedades publicadas por propietarios registrados. Los propietarios pueden publicar sus viviendas, adjuntar imagenes, etiquetarlas con caracteristicas y gestionar su disponibilidad.
+
+**Modulo de gestion de gastos:** Permite a los miembros de un hogar compartido registrar y dividir los gastos del piso (alquiler, luz, agua, internet, etc.), consultar estadisticas de consumo y recibir recordatorios de vencimiento.
+
+Este repositorio contiene exclusivamente el backend de la aplicacion, desarrollado como parte del modulo de **Acceso a Datos** del ciclo formativo de 2º DAM (curso 2025-2026).
 
 ---
 
-## 🛠 Tecnologías y Stack
+## Equipo de Desarrollo
+
+| Nombre |
+|---|
+| Saul Perez |
+| Pablo Conejos |
+| Alejandro Bono |
+| Paula Benlloch |
+| Hugo Catalan |
+
+**Modulo:** Acceso a Datos  
+**Curso y grupo:** 2025-2026 — 2º DAM
+
+---
+
+## Introduccion Teorica
+
+### ORM y Exposed
+
+Un ORM (Object-Relational Mapper) es una capa de abstraccion que permite interactuar con una base de datos relacional utilizando objetos del lenguaje de programacion en lugar de sentencias SQL directas. En este proyecto se utiliza **Exposed**, el ORM oficial de JetBrains para Kotlin.
+
+Frente a las consultas JDBC tradicionales, Exposed ofrece varias ventajas significativas: el codigo es mas seguro frente a inyecciones SQL ya que las consultas se construyen de forma tipada, la refactorizacion es mas sencilla al tratarse de codigo Kotlin puro, y la gestion de transacciones queda encapsulada de forma declarativa. Exposed ofrece dos APIs: la DSL (para consultas declarativas) y la DAO (para trabajo orientado a objetos), pudiendo combinarse segun la necesidad.
+
+### Modelado de Datos
+
+Un esquema bien diseñado garantiza la **integridad referencial** (ninguna fila puede referenciar un dato que no existe) y la **normalizacion** (evitar redundancia de datos y anomalias de actualizacion). En Flatly, el modelo sigue la tercera forma normal: cada tabla representa una unica entidad, los atributos dependen exclusivamente de la clave primaria, y las relaciones N:M se resuelven mediante tablas intermedias con claves primarias compuestas (`property_tags`, `favorites`, `household_members`, `bill_splits`).
+
+### Arquitectura API REST y Ktor
+
+Una API REST expone recursos a traves del protocolo HTTP utilizando sus metodos semanticos: `GET` para lectura, `POST` para creacion, `PUT`/`PATCH` para actualizacion y `DELETE` para eliminacion. Las respuestas se codifican en JSON, lo que permite el consumo desde cualquier plataforma cliente.
+
+**Ktor** es un framework asincrono para servidores HTTP escrito en Kotlin y basado en corrutinas. La asincronía es clave en servidores modernos: permite atender miles de peticiones concurrentes sin bloquear hilos del sistema operativo, lo que reduce el consumo de recursos y mejora la escalabilidad.
+
+El patron de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al contexto backend: el Modelo son las tablas Exposed y los DTOs, la Vista es la representacion JSON de los recursos, y el Controlador son las rutas Ktor que coordinan la logica de negocio.
+
+---
+
+## Tecnologias y Stack
 
 ### Backend
+
 - **Lenguaje:** Kotlin 2.2.21
-- **Framework Web:** Ktor 3.3.3 (Server-side)
-- **Base de Datos:** MySQL 8.0
-- **ORM:** Exposed 0.52.0 (Kotlin SQL Framework)
+- **Framework Web:** Ktor 3.3.3
+- **ORM:** Exposed 0.52.0
+- **Base de Datos:** MySQL 8.0 (AWS RDS en produccion)
+- **Hashing de Contraseñas:** jBCrypt 0.4
 
 ### Infraestructura
-- **Contenedorización:** Docker & Docker Compose
-- **Red de Desarrollo:** Radmin VPN (Conectividad híbrida para pruebas remotas)
-- **Hosting de BD:** AWS RDS (Producción)
 
-### Frontend (Separado)
-- **Framework:** Flutter/Dart
-- **Plataformas:** Web y Móvil
+- **Contenedorizacion:** Docker y Docker Compose
+- **Red de Pruebas:** Radmin VPN
+- **Hosting de Base de Datos:** AWS RDS
 
-### Dependencias Principales
+### Frontend (repositorio separado)
+
+- **Framework:** Flutter / Dart
+- **Plataformas:** Web y Movil
+
+### Dependencias principales (`build.gradle.kts`)
 
 ```kotlin
 // Ktor Server
@@ -80,230 +105,265 @@ implementation("io.ktor:ktor-server-core")
 implementation("io.ktor:ktor-server-netty")
 implementation("io.ktor:ktor-server-content-negotiation")
 implementation("io.ktor:ktor-serialization-kotlinx-json")
+implementation("io.ktor:ktor-server-auth")
+implementation("io.ktor:ktor-server-sessions")
 
 // Exposed ORM
 implementation("org.jetbrains.exposed:exposed-core:0.52.0")
 implementation("org.jetbrains.exposed:exposed-jdbc:0.52.0")
 implementation("org.jetbrains.exposed:exposed-java-time:0.52.0")
 
-// Authentication & Sessions
-implementation("io.ktor:ktor-server-auth")
-implementation("io.ktor:ktor-server-sessions")
-
-// Password Hashing
-implementation("org.mindrot:jbcrypt:0.4")
-
-// MySQL Driver
+// Base de Datos
 implementation("mysql:mysql-connector-java:8.0.29")
 
-// Firebase Integration
+// Seguridad
+implementation("org.mindrot:jbcrypt:0.4")
+
+// Cliente HTTP (Firebase)
 implementation("io.ktor:ktor-client-core")
 implementation("io.ktor:ktor-client-cio")
 ```
 
+### Generacion del ejecutable (ShadowJar)
+
+El proyecto utiliza el plugin `shadow` de Gradle para generar un JAR ejecutable autocontenido (fat JAR) con todas las dependencias incluidas:
+
+```bash
+./gradlew shadowJar
+# Genera: build/libs/flatly-backend-all.jar
+java -jar build/libs/flatly-backend-all.jar
+```
+
 ---
 
-## 🏗 Arquitectura e Infraestructura
+## Arquitectura e Infraestructura
 
-El sistema está completamente contenerizado para garantizar la paridad entre los entornos de desarrollo y producción.
+### Arquitectura Modular por Capas
+
+El codigo esta organizado en cuatro capas bien diferenciadas:
+
+```
+src/
+├── data/
+│   ├── tables/         # Definicion de tablas Exposed (DSL)
+│   └── dao/            # Operaciones CRUD sobre la base de datos
+├── domain/
+│   └── dto/            # Data Transfer Objects serializables (JSON)
+├── service/            # Logica de negocio, validaciones y calculos
+└── routes/             # Controladores: definicion de endpoints Ktor
+```
+
+- **Capa de Datos (DAO):** Toda interaccion con la base de datos pasa por Exposed. Ninguna ruta accede directamente a la BD.
+- **Capa de Dominio (DTO):** Clases de datos serializables que definen la estructura de los JSON de entrada y salida.
+- **Capa de Servicio:** Contiene la logica de negocio (validaciones de rol, calculos de reparto, reglas de acceso).
+- **Controladores (Routes):** Definen los endpoints y delegan la logica al servicio correspondiente.
 
 ### Entorno Docker
 
-El despliegue se gestiona mediante dos contenedores:
+El despliegue local se gestiona mediante dos contenedores coordinados con Docker Compose:
 
-1. **`api-backend`**: Ejecuta la aplicación Ktor
-    - Puerto: **8080**
-    - Imagen: Custom build desde Dockerfile
-
-2. **`mysql_db`**: Instancia de MySQL
-    - Puerto: **3306**
-    - Volumen persistente: `mysql_data`
+| Contenedor | Imagen | Puerto | Descripcion |
+|---|---|---|---|
+| `api-backend` | Custom Dockerfile | 8080 | Servidor Ktor |
+| `mysql_db` | mysql:8.0 | 3306 | Base de datos MySQL |
 
 ### Diagrama de Arquitectura
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    Docker Compose                        │
-├─────────────────────────────────────────────────────────┤
-│                                                           │
-│  ┌──────────────────┐         ┌──────────────────┐     │
-│  │   api-backend    │────────▶│    mysql_db      │     │
-│  │   (Ktor Server)  │         │   (MySQL 8.0)    │     │
-│  │   Port: 8080     │         │   Port: 3306     │     │
-│  └──────────────────┘         └──────────────────┘     │
-│         │                              │                 │
-│         │                              │                 │
-│         └──────────────────────────────┘                 │
-│              Network: app_network                        │
-│                                                           │
-└─────────────────────────────────────────────────────────┘
-         │                              │
-         ▼                              ▼
-    Frontend (Flutter)          Radmin VPN Testing
+┌─────────────────────────────────────────────────────────────┐
+│                      Docker Compose                          │
+│                                                               │
+│   ┌─────────────────────┐        ┌─────────────────────┐   │
+│   │    api-backend       │ ──────▶│      mysql_db        │   │
+│   │    (Ktor / Netty)   │        │    (MySQL 8.0)       │   │
+│   │    Puerto: 8080      │        │    Puerto: 3306      │   │
+│   └─────────────────────┘        └─────────────────────┘   │
+│                │                           │                  │
+│                └───────────────────────────┘                  │
+│                     Network: app_network                      │
+└─────────────────────────────────────────────────────────────┘
+          │
+          ▼
+    App Cliente (Flutter)
+    via Radmin VPN (desarrollo) / AWS RDS (produccion)
 ```
 
-### Conexión mediante Radmin VPN
+### Conexion mediante Radmin VPN
 
-Para las pruebas de integración con el Frontend (Flutter), se utiliza **Radmin VPN**. El contenedor del Backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones de red complejas o despliegues en la nube.
+Para las pruebas de integracion con el cliente Flutter, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones complejas ni despliegues en la nube durante el desarrollo.
 
 ---
 
-## 📊 Modelo de Datos
+## Modelo de Datos
 
-### Diagrama Entidad-Relación
+### Esquema Relacional
 
-El modelo de datos sigue un diseño normalizado con las siguientes entidades principales:
+El modelo cuenta con 10 tablas que cubren las dos areas funcionales de la aplicacion: busqueda de pisos y gestion de gastos compartidos.
 
-#### 1. **users** - Usuarios del Sistema
+| Tabla | Descripcion | Relaciones |
+|---|---|---|
+| `users` | Usuarios del sistema (estudiantes, propietarios, admins) | Origen de la mayoria de relaciones |
+| `properties` | Pisos publicados por propietarios | N:1 con `users` |
+| `tags` | Etiquetas descriptivas (ascensor, terraza...) | N:M con `properties` via `property_tags` |
+| `property_tags` | Tabla intermedia piso-etiqueta | FK a `properties` y `tags` |
+| `favorites` | Pisos guardados por estudiantes | N:M entre `users` y `properties` |
+| `property_images` | Imagenes asociadas a cada piso | N:1 con `properties` |
+| `households` | Grupos de convivencia compartida | FK a `users` y opcionalmente a `properties` |
+| `household_members` | Miembros de cada hogar | N:M entre `households` y `users` |
+| `bills` | Gastos registrados en un hogar | N:1 con `households` |
+| `bill_splits` | Reparto de cada gasto entre usuarios | N:M entre `bills` y `users` |
+
+### Script SQL completo (`init.sql`)
+
 ```sql
+-- ==============================
+-- CREACION BASE DE DATOS
+-- ==============================
+
+CREATE DATABASE IF NOT EXISTS app_pisos_gastos
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE app_pisos_gastos;
+
+-- 1) USERS
 CREATE TABLE users (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  role ENUM('STUDENT','OWNER', 'ADMIN') NOT NULL,
-  name VARCHAR(120) NOT NULL,
-  email VARCHAR(180) NOT NULL UNIQUE,
+  id            BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  role          ENUM('STUDENT','OWNER','ADMIN') NOT NULL,
+  name          VARCHAR(120) NOT NULL,
+  email         VARCHAR(180) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  phone VARCHAR(20) NULL,
-  avatar_url VARCHAR(255) NULL
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  phone         VARCHAR(20) NULL,
+  avatar_url    VARCHAR(255) NULL
 ) ENGINE=InnoDB;
-```
 
-#### 2. **properties** - Propiedades Publicadas
-```sql
+-- 2) PROPERTIES
 CREATE TABLE properties (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  owner_id BIGINT UNSIGNED NOT NULL,
-  title VARCHAR(150) NOT NULL,
-  description TEXT NULL,
-  price_month DECIMAL(10,2) NOT NULL,
-  city VARCHAR(80) NOT NULL,
-  zone VARCHAR(120) NOT NULL,
-  rooms TINYINT UNSIGNED NOT NULL,
+  id                BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  owner_id          BIGINT UNSIGNED NOT NULL,
+  title             VARCHAR(150) NOT NULL,
+  description       TEXT NULL,
+  price_month       DECIMAL(10,2) NOT NULL,
+  city              VARCHAR(80) NOT NULL,
+  zone              VARCHAR(120) NOT NULL,
+  rooms             TINYINT UNSIGNED NOT NULL,
   expenses_included BOOLEAN NOT NULL DEFAULT 0,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  latitude DECIMAL(10,8) NULL,
-  longitude DECIMAL(11,8) NULL,
-  address VARCHAR(255) NULL,
-  is_available BOOLEAN NOT NULL DEFAULT true,
-  bathrooms INT NOT NULL DEFAULT 1,
-  square_meters INT NULL,
-  is_furnished BOOLEAN NOT NULL DEFAULT false,
-  
+  created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  latitude          DECIMAL(10,8) NULL,
+  longitude         DECIMAL(11,8) NULL,
+  address           VARCHAR(255) NULL,
+  is_available      BOOLEAN NOT NULL DEFAULT TRUE,
+  bathrooms         INT NOT NULL DEFAULT 1,
+  square_meters     INT NULL,
+  is_furnished      BOOLEAN NOT NULL DEFAULT FALSE,
   CONSTRAINT fk_properties_owner
     FOREIGN KEY (owner_id) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 3. **tags** y **property_tags** - Etiquetas de Propiedades
-```sql
--- Etiquetas disponibles (ascensor, terraza, etc.)
+CREATE INDEX idx_properties_city_zone_price ON properties (city, zone, price_month);
+CREATE INDEX idx_properties_owner           ON properties (owner_id);
+CREATE INDEX idx_properties_location        ON properties (latitude, longitude);
+
+-- 3) TAGS
 CREATE TABLE tags (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  id   BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   name VARCHAR(60) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
--- Relación N:M entre propiedades y etiquetas
+-- 4) PROPERTY_TAGS
 CREATE TABLE property_tags (
   property_id BIGINT UNSIGNED NOT NULL,
-  tag_id BIGINT UNSIGNED NOT NULL,
+  tag_id      BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (property_id, tag_id),
-  
   CONSTRAINT fk_property_tags_property
     FOREIGN KEY (property_id) REFERENCES properties(id)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  
   CONSTRAINT fk_property_tags_tag
     FOREIGN KEY (tag_id) REFERENCES tags(id)
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 4. **favorites** - Propiedades Favoritas
-```sql
+CREATE INDEX idx_property_tags_tag ON property_tags (tag_id);
+
+-- 5) FAVORITES
 CREATE TABLE favorites (
-  user_id BIGINT UNSIGNED NOT NULL,
+  user_id     BIGINT UNSIGNED NOT NULL,
   property_id BIGINT UNSIGNED NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, property_id),
-  
   CONSTRAINT fk_favorites_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  
   CONSTRAINT fk_favorites_property
     FOREIGN KEY (property_id) REFERENCES properties(id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 5. **property_images** - Imágenes de Propiedades
-```sql
+CREATE INDEX idx_favorites_property ON favorites (property_id);
+
+-- 5b) PROPERTY_IMAGES
 CREATE TABLE property_images (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  id          BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   property_id BIGINT UNSIGNED NOT NULL,
-  url VARCHAR(255) NOT NULL,
+  url         VARCHAR(255) NOT NULL,
   order_index INT NOT NULL DEFAULT 0,
-  is_main BOOLEAN NOT NULL DEFAULT false,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  
+  is_main     BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_property_images_property
     FOREIGN KEY (property_id) REFERENCES properties(id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 6. **households** - Hogares/Grupos de Convivencia
-```sql
+CREATE INDEX idx_property_images_property ON property_images (property_id);
+
+-- 6) HOUSEHOLDS
 CREATE TABLE households (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(120) NOT NULL,
-  created_by BIGINT UNSIGNED NOT NULL,
+  id          BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  name        VARCHAR(120) NOT NULL,
+  created_by  BIGINT UNSIGNED NOT NULL,
   property_id BIGINT UNSIGNED NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_households_created_by
     FOREIGN KEY (created_by) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE CASCADE,
-  
   CONSTRAINT fk_households_property
     FOREIGN KEY (property_id) REFERENCES properties(id)
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 7. **household_members** - Miembros de Hogares
-```sql
+CREATE INDEX idx_households_created_by ON households (created_by);
+CREATE INDEX idx_households_property   ON households (property_id);
+
+-- 7) HOUSEHOLD_MEMBERS
 CREATE TABLE household_members (
   household_id BIGINT UNSIGNED NOT NULL,
-  user_id BIGINT UNSIGNED NOT NULL,
-  joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  joined_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (household_id, user_id),
-  
   CONSTRAINT fk_household_members_household
     FOREIGN KEY (household_id) REFERENCES households(id)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  
   CONSTRAINT fk_household_members_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 8. **bills** - Facturas/Gastos
-```sql
+CREATE INDEX idx_household_members_user ON household_members (user_id);
+
+-- 8) BILLS
 CREATE TABLE bills (
-  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  id           BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   household_id BIGINT UNSIGNED NOT NULL,
-  type ENUM('RENT','ELECTRICITY','WATER','INTERNET','OTHER') NOT NULL,
+  type         ENUM('RENT','ELECTRICITY','WATER','INTERNET','OTHER') NOT NULL,
   amount_total DECIMAL(10,2) NOT NULL,
-  period_year SMALLINT UNSIGNED NOT NULL,
+  period_year  SMALLINT UNSIGNED NOT NULL,
   period_month TINYINT UNSIGNED NOT NULL,
-  due_date DATE NULL,
-  created_by BIGINT UNSIGNED NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  status ENUM('pending','paid','overdue') NOT NULL DEFAULT 'pending',
-  
+  due_date     DATE NULL,
+  created_by   BIGINT UNSIGNED NOT NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status       ENUM('pending','paid','overdue') NOT NULL DEFAULT 'pending',
   CONSTRAINT chk_bills_period_month CHECK (period_month BETWEEN 1 AND 12),
   CONSTRAINT fk_bills_household
     FOREIGN KEY (household_id) REFERENCES households(id)
@@ -312,122 +372,118 @@ CREATE TABLE bills (
     FOREIGN KEY (created_by) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
-```
 
-#### 9. **bill_splits** - Reparto de Gastos
-```sql
+CREATE INDEX idx_bills_household_period ON bills (household_id, period_year, period_month);
+
+-- 9) BILL_SPLITS
 CREATE TABLE bill_splits (
   bill_id BIGINT UNSIGNED NOT NULL,
   user_id BIGINT UNSIGNED NOT NULL,
-  amount DECIMAL(10,2) NOT NULL,
+  amount  DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (bill_id, user_id),
-  
   CONSTRAINT fk_bill_splits_bill
     FOREIGN KEY (bill_id) REFERENCES bills(id)
     ON DELETE CASCADE ON UPDATE CASCADE,
-  
   CONSTRAINT fk_bill_splits_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE INDEX idx_bill_splits_user ON bill_splits (user_id);
 ```
-
-### Relaciones Clave
-
-- **Usuario (PROPIETARIO)** 1:N **Propiedad**
-- **Propiedad** N:M **Etiqueta** (mediante property_tags)
-- **Usuario** N:M **Propiedad** (favoritos)
-- **Hogar** N:M **Usuario** (mediante household_members)
-- **Hogar** 1:N **Factura**
-- **Factura** N:M **Usuario** (mediante bill_splits)
-- **Propiedad** 1:0..1 **Hogar**
 
 ---
 
-## ⚙️ Configuración y Puesta en Marcha
+## Configuracion y Puesta en Marcha
 
-### Prerequisitos
+### Requisitos previos
 
-- Docker & Docker Compose instalados
+- Docker y Docker Compose instalados
 - Git
-- Puerto 8080 y 3306 disponibles
 
-### Instalación
+### Pasos de instalacion
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/pca100/Flatly-Backend.git
-   cd Flatly-Backend
-   ```
+**1. Clonar el repositorio:**
 
-2. **Configurar variables de entorno:**
+```bash
+git clone https://github.com/tu-org/flatly-backend.git
+cd flatly-backend
+```
 
-   Crear un archivo `.env` en la raíz del proyecto:
-   ```env
-   DB_HOST=mysql_db
-   DB_PORT=3306
-   DB_NAME=app_pisos_gastos
-   DB_USER=root
-   DB_PASSWORD=${DB_PASSWORD}
-   ```
+**2. Configurar variables de entorno:**
 
-3. **Inicializar la base de datos:**
+Crear un archivo `.env` en la raiz del proyecto:
 
-   El script `init.sql` se ejecutará automáticamente al levantar el contenedor de MySQL por primera vez.
+```env
+DB_HOST=mysql_db
+DB_PORT=3306
+DB_NAME=app_pisos_gastos
+DB_USER=root
+DB_PASSWORD=${DB_PASSWORD}
+```
 
-4. **Construir y desplegar con Docker:**
-   ```bash
-   docker-compose up --build -d
-   ```
+**3. Construir y desplegar con Docker:**
 
-5. **Verificar que los servicios están corriendo:**
-   ```bash
-   docker-compose ps
-   ```
+```bash
+docker-compose up --build -d
+```
 
-   Deberías ver:
-   ```
-   NAME                IMAGE               STATUS
-   api-backend         flatly-backend      Up
-   mysql_db            mysql:8.0           Up
-   ```
+El script `init.sql` se ejecuta automaticamente al crear el contenedor de MySQL por primera vez.
 
-6. **Verificar logs del backend:**
-   ```bash
-   docker-compose logs -f api-backend
-   ```
+**4. Verificar que los servicios estan activos:**
 
-   Deberías ver:
-   ```
-   ✅ Conexión establecida con éxito en mysql_db
-   ✅ Base de datos respondiendo correctamente
-   Application started in 0.303 seconds.
-   Responding at http://0.0.0.0:8080
-   ```
+```bash
+docker-compose ps
+```
 
-### Scripts de Utilidad
+Salida esperada:
 
-#### Windows (`actualizar.bat`)
+```
+NAME            IMAGE             STATUS
+api-backend     flatly-backend    Up
+mysql_db        mysql:8.0         Up
+```
+
+**5. Comprobar los logs del backend:**
+
+```bash
+docker-compose logs -f api-backend
+```
+
+Salida esperada:
+
+```
+Conexion establecida con exito en mysql_db
+Base de datos respondiendo correctamente
+Application started in 0.303 seconds.
+Responding at http://0.0.0.0:8080
+```
+
+### Scripts de utilidad
+
+**Windows (`actualizar.bat`):**
+
 ```batch
 @echo off
 echo [1/3] Actualizando desde GitHub...
 git pull origin master
 
-echo [2/3] Limpiando Docker...
+echo [2/3] Deteniendo contenedores...
 docker-compose down
 
 echo [3/3] Compilando y levantando...
 docker-compose up -d --build
 
 if %ERRORLEVEL% NEQ 0 (
-    echo ❌ ERROR: La compilación ha fallado.
+    echo ERROR: La compilacion ha fallado.
 ) else (
-    echo ✅ Servidor listo en http://localhost:8080
+    echo Servidor listo en http://localhost:8080
 )
 pause
 ```
 
-#### Linux/Mac (`deploy.sh`)
+**Linux / macOS (`deploy.sh`):**
+
 ```bash
 #!/bin/bash
 git pull origin main
@@ -436,198 +492,134 @@ docker-compose up -d --build
 
 ---
 
-## 📡 Documentación de la API
+## Documentacion de la API
 
-Todas las rutas requieren una sesión activa mediante Cookie (`USER_SESSION`) a menos que se indique lo contrario.
+Todas las rutas protegidas requieren una sesion activa mediante Cookie (`USER_SESSION`). Las rutas publicas se indican explicitamente.
 
-### 🔐 Autenticación y Registro (`/users/auth`)
+La base URL en desarrollo local es `http://localhost:8080`.
 
-| Método | Ruta | Body (JSON) | Descripción |
-|--------|------|-------------|-------------|
-| POST | `/users/auth/register` | `{"email", "password", "name"}` | Registro de nuevo usuario tradicional |
-| POST | `/users/auth/login` | `{"email", "password"}` | Login tradicional con contraseña |
-| POST | `/users/auth/firebase` | `{"idToken": "<TOKEN>"}` | Login social (Google/Apple) mediante Firebase |
-| GET | `/users/auth/session` | — | Verifica si existe una sesión activa |
-| GET | `/users/auth/logout` | — | Cierra sesión y elimina la Cookie |
+---
 
-#### Ejemplo: Registro
-```bash
-curl -X POST http://localhost:8080/users/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "estudiante@ejemplo.com",
-    "password": "********",
-    "name": "Juan Pérez"
-  }'
-```
+### Modulo de Autenticacion (`/users/auth`)
 
-**Respuesta exitosa (201 Created):**
+| Metodo | Ruta | Descripcion | Auth requerida |
+|---|---|---|---|
+| POST | `/users/auth/register` | Registro de nuevo usuario | No |
+| POST | `/users/auth/login` | Inicio de sesion | No |
+| POST | `/users/auth/logout` | Cierre de sesion | Si |
+| GET | `/users/auth/me` | Datos del usuario autenticado | Si |
+
+#### POST `/users/auth/register`
+
+**Cuerpo de la peticion:**
 ```json
 {
-  "message": "Usuario registrado exitosamente",
+  "email": "alumno@ejemplo.com",
+  "password": "********",
+  "name": "Juan Garcia"
+}
+```
+
+**Respuesta 201 Created:**
+```json
+{
+  "id": 1,
+  "email": "alumno@ejemplo.com",
+  "name": "Juan Garcia",
+  "role": "STUDENT",
+  "createdAt": "2026-02-09T10:00:00"
+}
+```
+
+#### POST `/users/auth/login`
+
+**Cuerpo de la peticion:**
+```json
+{
+  "email": "alumno@ejemplo.com",
+  "password": "********"
+}
+```
+
+**Respuesta 200 OK:**
+```json
+{
+  "message": "Login correcto",
   "user": {
     "id": 1,
-    "role": "STUDENT",
-    "name": "Juan Pérez",
-    "email": "estudiante@ejemplo.com",
-    "password_hash": "***HIDDEN***",
-    "created_at": "2026-02-09T10:30:00",
-    "phone": null,
-    "avatarUrl": null
+    "email": "alumno@ejemplo.com",
+    "name": "Juan Garcia",
+    "role": "STUDENT"
   }
 }
 ```
 
----
-
-### 👤 Perfil de Usuario (`/users/me`)
-
-| Método | Ruta | Body (JSON) | Descripción |
-|--------|------|-------------|-------------|
-| GET | `/users/me` | — | Ver datos del perfil propio |
-| PUT | `/users/me` | `{"name", "phone", "avatarUrl"}` | Editar datos personales |
-| DELETE | `/users/me` | — | Eliminación permanente de cuenta |
-| GET | `/users/me/favorites` | — | Ver lista de propiedades favoritas |
-| POST | `/users/me/favorites/{propertyId}` | — | Añadir propiedad a favoritos |
-| DELETE | `/users/me/favorites/{propertyId}` | — | Quitar de favoritos |
-
-#### Ejemplo: Actualizar Perfil
-```bash
-curl -X PUT http://localhost:8080/users/me \
-  -H "Content-Type: application/json" \
-  -b "USER_SESSION=..." \
-  -d '{
-    "name": "Juan Pérez García",
-    "phone": "+34612345678",
-    "avatarUrl": "https://example.com/avatar.jpg"
-  }'
-```
+La cookie `USER_SESSION` se establece automaticamente en la respuesta.
 
 ---
 
-### 🎓 Módulo de Estudiantes (`/students`)
+### Modulo de Propiedades (`/properties`)
 
-| Método | Ruta | Body (JSON) | Descripción |
-|--------|------|-------------|-------------|
-| POST | `/students/households/join` | `{"householdId": 10}` | Unirse a un grupo/hogar |
-| GET | `/students/households` | — | Ver hogares a los que pertenezco |
-| GET | `/students/households/{id}` | — | Ver detalles de un hogar específico |
-| DELETE | `/students/households/{id}/leave` | — | Abandonar el hogar |
-| POST | `/students/bills/pay` | `{"billId", "amount"}` | Registrar pago de factura |
-| GET | `/students/bills` | — | Ver facturas pendientes de pago |
-| GET | `/students/bills/{id}` | — | Ver detalles de una factura |
-| GET | `/students/expenses/summary` | — | Resumen de gastos personales |
-| GET | `/students/expenses/history` | Query: `year`, `month` | Historial filtrado por fecha |
+| Metodo | Ruta | Descripcion | Auth requerida |
+|---|---|---|---|
+| GET | `/properties` | Listar propiedades con filtros opcionales | No |
+| GET | `/properties/{id}` | Ver detalle de una propiedad | No |
+| POST | `/properties` | Publicar nueva propiedad | Si (OWNER) |
+| PUT | `/properties/{id}` | Actualizar propiedad propia | Si (OWNER) |
+| DELETE | `/properties/{id}` | Eliminar propiedad propia | Si (OWNER) |
+| POST | `/properties/{id}/images` | Subir imagen a una propiedad | Si (OWNER) |
+| GET | `/properties/{id}/tags` | Ver etiquetas de una propiedad | No |
+| POST | `/properties/{id}/tags` | Añadir etiquetas a una propiedad | Si (OWNER) |
 
-#### Ejemplo: Unirse a un Hogar
-```bash
-curl -X POST http://localhost:8080/students/households/join \
-  -H "Content-Type: application/json" \
-  -b "USER_SESSION=..." \
-  -d '{
-    "householdId": 5
-  }'
-```
+#### GET `/properties`
 
-**Respuesta exitosa (201 Created):**
+**Parametros de consulta opcionales:**
+
+| Parametro | Tipo | Ejemplo |
+|---|---|---|
+| `city` | String | `Valencia` |
+| `zone` | String | `Benimaclet` |
+| `minPrice` | Decimal | `300` |
+| `maxPrice` | Decimal | `700` |
+| `rooms` | Integer | `3` |
+| `furnished` | Boolean | `true` |
+
+**Respuesta 200 OK:**
 ```json
-{
-  "message": "Te has unido al hogar exitosamente",
-  "householdId": 5,
-  "householdName": "Piso Valencia Estudiantes 2026"
-}
-```
-
----
-
-### 🏠 Módulo de Propietarios (`/owners`)
-
-| Método | Ruta | Body (JSON) | Descripción |
-|--------|------|-------------|-------------|
-| POST | `/owners/properties` | Objeto Propiedad completo | Publicar nueva propiedad |
-| GET | `/owners/properties` | — | Ver mis propiedades publicadas |
-| PUT | `/owners/properties/{id}` | Objeto Propiedad | Actualizar información de propiedad |
-| DELETE | `/owners/properties/{id}` | — | Eliminar anuncio de propiedad |
-| POST | `/owners/households` | `{"name", "propertyId"}` | Crear un nuevo hogar |
-| POST | `/owners/households/{id}/accept-tenant` | `{"userId"}` | Aceptar inquilino en el hogar |
-| DELETE | `/owners/households/{householdId}/tenants/{userId}` | — | Remover inquilino del hogar |
-| GET | `/owners/households/{id}/tenants` | — | Ver inquilinos del hogar |
-
-#### Ejemplo: Publicar Propiedad
-```bash
-curl -X POST http://localhost:8080/owners/properties \
-  -H "Content-Type: application/json" \
-  -b "USER_SESSION=..." \
-  -d '{
-    "title": "Ático luminoso cerca de la Universidad",
-    "description": "4 habitaciones, 2 baños, totalmente amueblado y reformado.",
-    "priceMonth": 450.0,
+[
+  {
+    "id": 5,
+    "ownerId": 2,
+    "title": "Atico luminoso cerca de la Universidad",
+    "description": "4 habitaciones, 2 banos, totalmente amueblado.",
+    "priceMonth": 450.00,
     "city": "Valencia",
     "zone": "Benimaclet",
     "rooms": 4,
     "bathrooms": 2,
+    "squareMeters": 110,
     "expensesIncluded": true,
+    "isFurnished": true,
+    "isAvailable": true,
+    "address": "Calle Universidad 15",
     "latitude": 39.4813,
     "longitude": -0.3486,
-    "address": "Calle Universidad 15",
-    "squareMeters": 110,
-    "isFurnished": true
-  }'
+    "createdAt": "2026-01-15T09:30:00",
+    "tags": ["ascensor", "terraza"],
+    "images": [
+      { "url": "https://bucket.s3.amazonaws.com/pisos/5/main.jpg", "isMain": true }
+    ]
+  }
+]
 ```
 
----
+#### POST `/properties`
 
-### 👨‍💼 Módulo de Administración (`/admin`)
-
-| Método | Ruta | Body (JSON) | Descripción |
-|--------|------|-------------|-------------|
-| GET | `/admin/users` | — | Lista global de usuarios |
-| GET | `/admin/users/{id}` | — | Ver usuario específico |
-| DELETE | `/admin/users/{id}` | — | Expulsar o borrar usuario |
-| PUT | `/admin/users/{id}/role` | `{"newRole": "OWNER"}` | Cambiar rol de usuario |
-| GET | `/admin/properties` | — | Ver todas las propiedades del sistema |
-| DELETE | `/admin/properties/{id}` | — | Eliminar cualquier propiedad |
-| PUT | `/admin/properties/transfer` | `{"propertyId", "newOwnerId"}` | Transferir propiedad a otro usuario |
-| GET | `/admin/stats` | — | Estadísticas globales del sistema |
-
-#### Ejemplo: Estadísticas del Sistema
-```bash
-curl -X GET http://localhost:8080/admin/stats \
-  -b "USER_SESSION=..." \
-  -H "Content-Type: application/json"
-```
-
-**Respuesta:**
+**Cuerpo de la peticion:**
 ```json
 {
-  "totalUsuarios": 150,
-  "totalEstudiantes": 120,
-  "totalPropietarios": 28,
-  "totalAdmins": 2,
-  "totalPropiedades": 45,
-  "propiedadesDisponibles": 38,
-  "timestamp": "2026-02-09T15:30:00"
-}
-```
-
----
-
-## 📦 Ejemplos de Objetos JSON
-
-### Registro de Usuario
-```json
-{
-  "email": "ejemplo@estudiante.com",
-  "password": "********",
-  "name": "Juan Pérez"
-}
-```
-
-### Publicación de Propiedad (Propietarios)
-```json
-{
-  "title": "Ático luminoso cerca de la Universidad",
-  "description": "4 habitaciones, 2 baños, totalmente amueblado y reformado.",
+  "title": "Atico luminoso cerca de la Universidad",
+  "description": "4 habitaciones, 2 banos, totalmente amueblado y reformado.",
   "priceMonth": 450.0,
   "city": "Valencia",
   "zone": "Benimaclet",
@@ -642,800 +634,314 @@ curl -X GET http://localhost:8080/admin/stats \
 }
 ```
 
-### Creación de Hogar / Grupo de Convivencia
+**Respuesta 201 Created:** Devuelve el objeto de propiedad creado con su `id` asignado.
+
+---
+
+### Modulo de Favoritos (`/users/me/favorites`)
+
+| Metodo | Ruta | Descripcion | Auth requerida |
+|---|---|---|---|
+| GET | `/users/me/favorites` | Listar pisos guardados | Si (STUDENT) |
+| POST | `/users/me/favorites/{propertyId}` | Guardar un piso | Si (STUDENT) |
+| DELETE | `/users/me/favorites/{propertyId}` | Eliminar un favorito | Si (STUDENT) |
+
+---
+
+### Modulo de Hogares (`/households`)
+
+| Metodo | Ruta | Descripcion | Auth requerida |
+|---|---|---|---|
+| GET | `/households` | Listar hogares del usuario autenticado | Si |
+| GET | `/households/{id}` | Ver detalle de un hogar | Si (miembro) |
+| POST | `/households` | Crear nuevo hogar | Si |
+| PUT | `/households/{id}` | Actualizar hogar | Si (creador) |
+| DELETE | `/households/{id}` | Eliminar hogar | Si (creador) |
+| POST | `/households/{id}/join` | Unirse a un hogar | Si |
+| DELETE | `/households/{id}/leave` | Abandonar un hogar | Si (miembro) |
+| GET | `/households/{id}/members` | Ver miembros del hogar | Si (miembro) |
+
+#### POST `/households`
+
+**Cuerpo de la peticion:**
 ```json
 {
   "name": "Piso Valencia Estudiantes 2026",
-  "propertyId": 123
+  "propertyId": 5
 }
 ```
 
-### Historial de Gastos (Respuesta del servidor)
-```json
-[
-  {
-    "id": 50,
-    "household_id": 5,
-    "type": "INTERNET",
-    "amount_total": 40.0,
-    "period_year": 2026,
-    "period_month": 2,
-    "due_date": "2026-02-28",
-    "created_by": 10,
-    "created_at": "2026-02-09T10:00:00Z",
-    "status": "pending",
-    "splits": [
-      {
-        "billId": 50,
-        "userId": 15,
-        "amount": 20.0
-      },
-      {
-        "billId": 50,
-        "userId": 16,
-        "amount": 20.0
-      }
-    ]
-  }
-]
-```
-
----
-
-## ⚠️ Gestión de Respuestas y Errores
-
-La API sigue una estructura estandarizada para facilitar el manejo de excepciones en el Frontend.
-
-### Códigos de Estado HTTP
-
-| Código | Significado | Descripción |
-|--------|-------------|-------------|
-| **200** | OK | Petición exitosa con retorno de datos |
-| **201** | Created | Recurso creado con éxito |
-| **400** | Bad Request | Error en el formato del JSON o datos inválidos |
-| **401** | Unauthorized | Sesión expirada o falta de credenciales |
-| **403** | Forbidden | El usuario no tiene el rol necesario |
-| **404** | Not Found | El recurso solicitado no existe |
-| **500** | Internal Server Error | Error crítico del servidor o conexión con MySQL |
-
-### Formato de Error JSON
-
+**Respuesta 201 Created:**
 ```json
 {
-  "error": "No tienes permisos de PROPIETARIO para realizar esta acción"
+  "id": 3,
+  "name": "Piso Valencia Estudiantes 2026",
+  "createdBy": 1,
+  "propertyId": 5,
+  "createdAt": "2026-02-09T11:00:00"
 }
 ```
 
-Ejemplo de error 403:
+---
+
+### Modulo de Gastos (`/households/{householdId}/bills`)
+
+| Metodo | Ruta | Descripcion | Auth requerida |
+|---|---|---|---|
+| GET | `/households/{id}/bills` | Listar gastos del hogar | Si (miembro) |
+| POST | `/households/{id}/bills` | Registrar nuevo gasto | Si (miembro) |
+| PUT | `/households/{id}/bills/{billId}` | Actualizar un gasto | Si (creador) |
+| DELETE | `/households/{id}/bills/{billId}` | Eliminar un gasto | Si (creador) |
+| GET | `/households/{id}/bills/stats` | Estadisticas de gastos | Si (miembro) |
+
+#### POST `/households/{id}/bills`
+
+**Cuerpo de la peticion:**
 ```json
 {
-  "error": "No tienes permisos suficientes para acceder a este recurso",
-  "required_roles": ["OWNER"],
-  "your_role": "STUDENT"
+  "type": "ELECTRICITY",
+  "amountTotal": 80.00,
+  "periodYear": 2026,
+  "periodMonth": 2,
+  "dueDate": "2026-02-28",
+  "splits": [
+    { "userId": 1, "amount": 40.00 },
+    { "userId": 2, "amount": 40.00 }
+  ]
 }
 ```
 
----
-
-## 🎯 Funcionalidades Clave y Decisiones de Diseño
-
-### 🔐 Sistema de Autenticación Dual
-
-El backend implementa **dos sistemas de autenticación** que pueden coexistir:
-
-#### 1. Autenticación Tradicional (Email + Contraseña)
-```kotlin
-// Registro tradicional
-POST /users/auth/register
-{
-  "email": "usuario@ejemplo.com",
-  "password": "********",
-  "name": "Juan Pérez"
-}
-
-// Login tradicional
-POST /users/auth/login
-{
-  "email": "usuario@ejemplo.com",
-  "password": "********"
-}
-```
-
-#### 2. Autenticación con Firebase (Login Social)
-```kotlin
-// Login con Google/Apple/Facebook
-POST /users/auth/firebase
-{
-  "idToken": "<TOKEN>" // Token de Firebase
-}
-```
-
-**¿Por qué esta decisión?**
-- Ofrecer **flexibilidad** a los usuarios: pueden registrarse con email tradicional o usar sus cuentas sociales
-- Los usuarios de Firebase **no tienen contraseña local** (campo `password_hash` vacío)
-- El sistema detecta automáticamente qué tipo de autenticación usar
-
-**Implementación:**
-```kotlin
-// En UsuariosService.kt
-fun login(req: LoginRequest): UsuariosDTO? {
-    val user = UsuariosDAO.seleccionarPorEmail(req.email) ?: return null
-
-    // Si el usuario viene de Firebase, no puede hacer login tradicional
-    if (user.password_hash.isEmpty()) {
-        println("⚠️ Firebase user attempting traditional login: ${user.email}")
-        return null
-    }
-
-    return if (PasswordManager.verify(req.password, user.password_hash)) 
-        user 
-    else 
-        null
-}
-```
-
----
-
-### 🔒 Seguridad de Contraseñas con BCrypt
-
-**¿Por qué BCrypt?**
-- **Nunca** se almacenan contraseñas en texto plano
-- BCrypt usa **salt automático** para prevenir ataques de rainbow tables
-- **Resistente a fuerza bruta** gracias a su lentitud intencional
-
-**Implementación:**
-```kotlin
-// En PasswordManager.kt
-object PasswordManager {
-    fun hash(password: String): String = 
-        BCrypt.hashpw(password, BCrypt.gensalt())
-
-    fun verify(password: String, hashed: String): Boolean = 
-        BCrypt.checkpw(password, hashed)
-}
-```
-
-**Flujo de registro:**
-```
-Usuario envía → "password123"
-     ↓
-BCrypt hashea → "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
-     ↓
-Se guarda en BD → password_hash (irreversible)
-```
-
-**Ejemplo de uso:**
-```kotlin
-// Al registrar
-val nuevoUser = UsuariosDTO(
-    email = req.email,
-    password_hash = if (req.password.isNotEmpty()) {
-        PasswordManager.hash(req.password) // ← Aquí se hashea
-    } else {
-        "" // Para usuarios de Firebase
-    },
-    // ... otros campos
-)
-```
-
----
-
-### 🚫 Ocultación de Contraseñas en Respuestas
-
-**Problema:** Nunca se deben devolver contraseñas hasheadas al cliente, ni siquiera en formato cifrado.
-
-**Solución:** Todas las respuestas que devuelven usuarios **ocultan automáticamente** el campo `password_hash`.
-
-**Implementación:**
-```kotlin
-// En UsuarioRoutes.kt - Ejemplo GET /users
-get {
-    val list = service.listarUsuarios()
-    call.respond(
-        list.map { it.copy(password_hash = "***HIDDEN***") } // ← Ocultación
-    )
-}
-
-// Otro ejemplo - GET /users/me
-get("/me") {
-    val usuario = service.buscarPorId(userId)
-    if (usuario != null) {
-        call.respond(usuario.copy(password_hash = "***HIDDEN***")) // ← Ocultación
-    }
-}
-```
-
-**Resultado:**
+**Respuesta 201 Created:**
 ```json
 {
-  "id": 1,
-  "role": "STUDENT",
-  "name": "Juan Pérez",
-  "email": "usuario@ejemplo.com",
-  "password_hash": "***HIDDEN***", // ← Nunca el hash real
-  "created_at": "2026-02-09T10:30:00"
+  "id": 12,
+  "householdId": 3,
+  "type": "ELECTRICITY",
+  "amountTotal": 80.00,
+  "periodYear": 2026,
+  "periodMonth": 2,
+  "dueDate": "2026-02-28",
+  "status": "pending",
+  "createdBy": 1,
+  "createdAt": "2026-02-09T12:00:00",
+  "splits": [
+    { "billId": 12, "userId": 1, "amount": 40.00 },
+    { "billId": 12, "userId": 2, "amount": 40.00 }
+  ]
+}
+```
+
+#### GET `/households/{id}/bills/stats`
+
+**Respuesta 200 OK:**
+```json
+{
+  "householdId": 3,
+  "periodYear": 2026,
+  "periodMonth": 2,
+  "totalAmount": 530.00,
+  "byType": {
+    "RENT": 400.00,
+    "ELECTRICITY": 80.00,
+    "INTERNET": 40.00,
+    "WATER": 0.00,
+    "OTHER": 10.00
+  },
+  "pendingBills": 2,
+  "paidBills": 1
 }
 ```
 
 ---
 
-### 🎭 Sistema de Roles y Autorización (RBAC)
+### Modulo de Administracion (`/admin`)
 
-**Roles disponibles:**
-```kotlin
-enum class Role {
-    STUDENT,   // Estudiantes que buscan piso
-    OWNER,     // Propietarios que publican pisos
-    ADMIN      // Administradores del sistema
+Accesible unicamente para usuarios con rol `ADMIN`.
+
+| Metodo | Ruta | Descripcion |
+|---|---|---|
+| GET | `/admin/users` | Listar todos los usuarios |
+| GET | `/admin/users/{id}` | Ver usuario especifico |
+| DELETE | `/admin/users/{id}` | Eliminar usuario |
+| PUT | `/admin/users/{id}/role` | Cambiar rol de un usuario |
+| GET | `/admin/properties` | Listar todas las propiedades |
+| DELETE | `/admin/properties/{id}` | Eliminar cualquier propiedad |
+| GET | `/admin/stats` | Estadisticas globales del sistema |
+
+#### GET `/admin/stats`
+
+**Respuesta 200 OK:**
+```json
+{
+  "totalUsuarios": 150,
+  "totalEstudiantes": 120,
+  "totalPropietarios": 28,
+  "totalAdmins": 2,
+  "totalPropiedades": 45,
+  "propiedadesDisponibles": 38,
+  "timestamp": "2026-02-09T15:30:00"
 }
 ```
 
-**Control de Acceso por Ruta:**
+---
 
-| Rol | Rutas Permitidas |
-|-----|------------------|
-| **STUDENT** | `/students/*`, `/users/me` |
-| **OWNER** | `/owners/*`, `/users/me` |
-| **ADMIN** | `/admin/*`, todas las demás |
+## Gestion de Respuestas y Errores
 
-**Implementación con Extensions:**
-```kotlin
-// En Authorization.kt
-suspend fun ApplicationCall.requireStudentRole(): UserSession? {
-    return requireRole(Role.STUDENT)
-}
+La API utiliza los codigos de estado HTTP estandar y una estructura de error uniforme para facilitar el manejo en el cliente.
 
-suspend fun ApplicationCall.requireOwnerRole(): UserSession? {
-    return requireRole(Role.OWNER)
-}
+### Codigos de estado utilizados
 
-suspend fun ApplicationCall.requireAdminRole(): UserSession? {
-    return requireRole(Role.ADMIN)
-}
+| Codigo | Significado | Cuando se usa |
+|---|---|---|
+| 200 | OK | Peticion exitosa con datos en la respuesta |
+| 201 | Created | Recurso creado correctamente |
+| 204 | No Content | Operacion exitosa sin cuerpo de respuesta (DELETE) |
+| 400 | Bad Request | Cuerpo de la peticion invalido o campos faltantes |
+| 401 | Unauthorized | No hay sesion activa |
+| 403 | Forbidden | El usuario no tiene permisos sobre el recurso |
+| 404 | Not Found | El recurso solicitado no existe |
+| 409 | Conflict | El recurso ya existe (email duplicado, favorito repetido) |
+| 500 | Internal Server Error | Error inesperado en el servidor |
 
-// Uso en rutas
-route("/students") {
-    post("/households/join") {
-        val session = call.requireStudentRole() ?: return@post
-        // Solo continúa si el usuario es STUDENT
-    }
+### Estructura de respuesta de error
+
+```json
+{
+  "error": "Descripcion del error",
+  "code": 404
 }
 ```
 
-**Respuesta de error si no tiene permisos:**
+### Ejemplos de errores comunes
+
+**401 Unauthorized — sesion no activa:**
+```json
+{
+  "error": "Autenticacion requerida. Por favor, inicia sesion.",
+  "code": 401
+}
+```
+
+**403 Forbidden — rol insuficiente:**
 ```json
 {
   "error": "No tienes permisos suficientes para acceder a este recurso",
-  "required_roles": ["OWNER"],
-  "your_role": "STUDENT"
+  "requiredRoles": ["OWNER"],
+  "yourRole": "STUDENT"
+}
+```
+
+**404 Not Found — recurso inexistente:**
+```json
+{
+  "error": "Propiedad con id 99 no encontrada",
+  "code": 404
+}
+```
+
+**409 Conflict — email ya registrado:**
+```json
+{
+  "error": "Ya existe un usuario con ese email",
+  "code": 409
 }
 ```
 
 ---
 
-### 🍪 Gestión de Sesiones con Cookies
+## Seguridad y Autenticacion
 
-**¿Por qué Cookies en lugar de JWT?**
-- **Más seguro** contra XSS (la cookie es HttpOnly)
-- **Más simple** de implementar en Ktor
-- **Automático** - el navegador las envía automáticamente
+### Hashing de contraseñas
 
-**Configuración:**
+Las contraseñas nunca se almacenan en texto plano. Se utiliza **jBCrypt** con un factor de coste 12, que incluye un salt aleatorio en cada hash generado.
+
+### Gestion de sesiones con Cookie
+
+Se utiliza autenticacion basada en sesiones mediante cookie `HttpOnly`, lo que protege contra ataques XSS ya que el valor de la cookie no es accesible desde JavaScript del lado del cliente.
+
+**Configuracion de la sesion:**
 ```kotlin
-// En Security.kt
 install(Sessions) {
     cookie<UserSession>("USER_SESSION") {
         cookie.path = "/"
         cookie.maxAgeInSeconds = 86400  // 24 horas
+        cookie.httpOnly = true
     }
 }
 ```
 
-**Estructura de la Sesión:**
+**Estructura interna de la sesion:**
 ```kotlin
 @Serializable
 data class UserSession(
+    val id: Long,
     val email: String,
-    val id: Long? = null,
     val role: Role
 )
 ```
 
-**Flujo de autenticación:**
-```
-1. Usuario hace login → POST /users/auth/login
-2. Backend valida credenciales
-3. Backend crea sesión → call.sessions.set(UserSession(...))
-4. Cookie se envía automáticamente → Set-Cookie: USER_SESSION=...
-5. Todas las peticiones futuras incluyen la cookie automáticamente
-```
+### Proteccion de rutas por rol
 
----
-
-### 🔍 Extensions Helpers para Simplificar Código
-
-Para evitar repetir código, se crearon **extensions** útiles:
+Se implementan extension functions que comprueban el rol del usuario antes de ejecutar la logica de negocio. Si la sesion no existe o el rol es insuficiente, la ruta responde inmediatamente con el codigo de error correspondiente.
 
 ```kotlin
-// En SessionExtensions.kt
+// Solo continua si el usuario tiene sesion activa
+val session = call.requireSession() ?: return@post
 
-// Obtener ID del usuario actual o responder con error
-suspend fun ApplicationCall.requireUserId(): Long? {
-    val session = requireSession() ?: return null
-    val userId = session.id
+// Solo continua si el usuario es propietario
+val session = call.requireOwnerRole() ?: return@post
 
-    if (userId == null) {
-        respond(HttpStatusCode.InternalServerError, 
-                mapOf("error" to "Error en la sesión: ID no disponible"))
-        return null
-    }
-
-    return userId
-}
-
-// Verificar que el usuario es propietario de un recurso
-suspend fun ApplicationCall.requireOwnership(resourceOwnerId: Long): Boolean {
-    val userId = requireUserId() ?: return false
-
-    if (userId != resourceOwnerId) {
-        respond(HttpStatusCode.Forbidden,
-                mapOf("error" to "No tienes permisos para acceder a este recurso"))
-        return false
-    }
-
-    return true
-}
-```
-
-**Uso en rutas:**
-```kotlin
-// ANTES (sin extensions):
-post("/me/favorites/{propertyId}") {
-    val session = call.sessions.get<UserSession>()
-    if (session == null) {
-        call.respond(HttpStatusCode.Unauthorized, ...)
-        return@post
-    }
-    val userId = session.id
-    if (userId == null) {
-        call.respond(HttpStatusCode.InternalServerError, ...)
-        return@post
-    }
-    // ... lógica
-}
-
-// DESPUÉS (con extensions):
-post("/me/favorites/{propertyId}") {
-    val userId = call.requireUserId() ?: return@post
-    // ... lógica directamente
-}
-```
-
-**Beneficio:** Código **más limpio, más legible** y sin repeticiones.
-
----
-
-### 📅 Serialización Personalizada de Fechas
-
-**Problema:** Java `LocalDateTime` no es serializable por defecto con kotlinx.serialization
-
-**Solución:** Serializadores personalizados
-
-```kotlin
-// En LocalDateTimeSerializer.kt
-object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
-    private val formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
-
-    override val descriptor = 
-        PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.STRING)
-
-    override fun serialize(encoder: Encoder, value: LocalDateTime) {
-        encoder.encodeString(value.format(formatter))
-    }
-
-    override fun deserialize(decoder: Decoder): LocalDateTime {
-        return LocalDateTime.parse(decoder.decodeString(), formatter)
-    }
-}
-```
-
-**Uso en DTOs:**
-```kotlin
-@Serializable
-data class UsuariosDTO(
-    val id: Long?,
-    val name: String,
-    @Serializable(with = LocalDateTimeSerializer::class) // ← Aquí se usa
-    val created_at: LocalDateTime
-)
-```
-
-**Resultado en JSON:**
-```json
-{
-  "id": 1,
-  "name": "Juan Pérez",
-  "created_at": "2026-02-09T10:30:00" // ← Formato ISO estándar
-}
+// Solo continua si el usuario es el creador del recurso
+call.requireOwnership(resourceOwnerId) ?: return@delete
 ```
 
 ---
 
-### 🗄️ Arquitectura en Capas (Clean Architecture)
+## Conexion con la App Cliente
 
-El proyecto sigue una **separación clara de responsabilidades**:
+### Intercambio de datos JSON
 
-```
-┌─────────────────────────────────────────────────────┐
-│                    ROUTES LAYER                      │
-│  (UsuarioRoutes, OwnerRoutes, StudentRoutes...)     │
-│  → Maneja HTTP: recibe requests, envía responses    │
-└──────────────────┬──────────────────────────────────┘
-                   ↓
-┌─────────────────────────────────────────────────────┐
-│                   SERVICE LAYER                      │
-│  (UsuariosService, PropiedadesService...)           │
-│  → Lógica de negocio: validaciones, reglas         │
-└──────────────────┬──────────────────────────────────┘
-                   ↓
-┌─────────────────────────────────────────────────────┐
-│                     DAO LAYER                        │
-│  (UsuariosDAO, PropiedadesDAO...)                   │
-│  → Acceso a datos: queries SQL con Exposed         │
-└──────────────────┬──────────────────────────────────┘
-                   ↓
-┌─────────────────────────────────────────────────────┐
-│                   DATABASE LAYER                     │
-│  (MySQL con Exposed ORM)                            │
-└─────────────────────────────────────────────────────┘
+La comunicacion entre el backend Ktor y la app Flutter se realiza exclusivamente mediante JSON sobre HTTP. Flutter utiliza el paquete `http` o `dio` para realizar las peticiones. El cliente debe incluir la cabecera `Content-Type: application/json` en todas las peticiones con cuerpo.
+
+**Ejemplo de peticion desde Flutter:**
+```dart
+final response = await http.post(
+  Uri.parse('http://<IP_VPN>:8080/users/auth/login'),
+  headers: {'Content-Type': 'application/json'},
+  body: jsonEncode({'email': email, 'password': password}),
+);
 ```
 
-**Ejemplo completo:**
+### Gestion de cookies desde Flutter
 
-```kotlin
-// 1. ROUTE LAYER - UsuarioRoutes.kt
-post("/auth/register") {
-    val registerReq = call.receive<RegisterRequest>()
-    val nuevoUsuario = service.register(registerReq) // ← Llama al Service
-    
-    if (nuevoUsuario != null) {
-        call.respond(HttpStatusCode.Created, nuevoUsuario)
-    } else {
-        call.respond(HttpStatusCode.Conflict, ...)
-    }
-}
+Dado que la autenticacion se basa en cookies, el cliente debe utilizar un gestor de cookies que persista y reenvie automaticamente la cookie `USER_SESSION` en cada peticion posterior al login.
 
-// 2. SERVICE LAYER - UsuariosService.kt
-fun register(req: RegisterRequest): UsuariosDTO? {
-    // Validación de negocio
-    if (UsuariosDAO.seleccionarPorEmail(req.email) != null) return null
-    
-    val nuevoUser = UsuariosDTO(
-        email = req.email,
-        password_hash = PasswordManager.hash(req.password),
-        // ...
-    )
-    
-    val id = UsuariosDAO.insertar(nuevoUser) // ← Llama al DAO
-    return nuevoUser.copy(id = id)
-}
-
-// 3. DAO LAYER - UsuariosDAO.kt
-fun insertar(u: UsuariosDTO): Long = transaction {
-    Usuarios.insert {
-        it[nombre] = u.name
-        it[email] = u.email
-        it[password] = u.password_hash
-        // ...
-    } get Usuarios.id
-}
+Con el paquete `dio` y `dio_cookie_manager`:
+```dart
+final dio = Dio();
+dio.interceptors.add(CookieManager(CookieJar()));
 ```
 
-**Ventajas:**
-- **Testeable:** Cada capa se puede probar independientemente
-- **Mantenible:** Cambios en una capa no afectan a las demás
-- **Escalable:** Fácil añadir nuevas funcionalidades
+Con `http` nativo, se debe extraer la cookie de la cabecera `Set-Cookie` del login y enviarla manualmente en cabecera `Cookie` en las siguientes peticiones.
+
+### Requisitos de red para el despliegue
+
+En **desarrollo local**, tanto el servidor como el dispositivo movil deben estar conectados a la misma red Radmin VPN. La URL base de la API apunta a la IP VPN del equipo que ejecuta el contenedor Docker.
+
+En **produccion**, el backend se despliega en un servidor con IP publica y la base de datos se aloja en AWS RDS. La app Flutter apunta a la URL publica del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comunicacion.
 
 ---
 
-### 🔄 Variables de Entorno para Múltiples Entornos
+## Conclusiones
 
-**Problema:** La configuración debe cambiar entre desarrollo local y producción (Docker).
+### Dificultades encontradas en el mapeo ORM
 
-**Solución:** Soporte dual de `.env` y variables de sistema
+La principal dificultad fue el manejo de relaciones N:M con Exposed. A diferencia de ORMs como Hibernate, Exposed no gestiona estas relaciones de forma automatica, por lo que fue necesario implementar manualmente las operaciones de insercion y borrado en las tablas intermedias (`property_tags`, `bill_splits`). Tambien requirio atencion la correcta configuracion de las transacciones para garantizar la atomicidad en operaciones que afectan a varias tablas.
 
-```kotlin
-// En ConexionDB.kt
-val dotenv = dotenv {
-    ignoreIfMissing = true // No falla si .env no existe (Docker)
-}
+### Ventajas de la arquitectura basada en servicios
 
-object ConexionDB {
-    // Prioridad: System.getenv() > dotenv > default
-    private val HOST = dotenv["DB_HOST"] 
-                    ?: System.getenv("DB_HOST") 
-                    ?: "localhost"
-    
-    private val USER = System.getenv("DB_USER") ?: "dam"
-    private val PASSWORD = System.getenv("DB_PASSWORD") ?: error("DB_PASSWORD no configurada")
-}
-```
+La separacion en capas demostro su valor desde las primeras iteraciones del desarrollo. Modificar la logica de validacion o de calculo (por ejemplo, cambiar como se calcula el reparto de gastos) no requirio tocar los controladores ni los modelos de datos. Esto facilito tambien las pruebas, ya que cada capa puede probarse de forma aislada. Ktor y las corrutinas de Kotlin permitieron manejar peticiones concurrentes de forma eficiente y con un codigo legible.
 
-**Cómo funciona:**
-```
-DESARROLLO LOCAL:
-  Lee .env → DB_HOST=10.8.0.1
+### Posibles mejoras futuras
 
-PRODUCCIÓN (Docker):
-  Lee docker-compose.yml → DB_HOST=mysql_db
-  
-TESTS:
-  Usa valores default → DB_HOST=localhost
-```
-
----
-
-### 🐳 Inicialización Automática de Base de Datos
-
-**El problema de los contenedores nuevos:**
-Cuando Docker levanta MySQL por primera vez, la base de datos está vacía.
-
-**Solución implementada:**
-
-1. **Script SQL automático:**
-```yaml
-# docker-compose.yml
-services:
-  mysql_db:
-    volumes:
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # ← Se ejecuta automáticamente
-```
-
-2. **Verificación de esquemas en Kotlin:**
-```kotlin
-// En ConexionDB.kt
-fun conectar() {
-    db = Database.connect(...)
-    
-    transaction(db) {
-        // Crea tablas si no existen
-        SchemaUtils.create(
-            Usuarios,
-            Propiedades,
-            Tags,
-            Hogares,
-            Facturas
-        )
-        
-        // Crea tablas de relación
-        SchemaUtils.create(
-            TagsDePropiedad,
-            Favoritos,
-            HouseholdMembers,
-            BillSplits
-        )
-        
-        SchemaUtils.create(PropertyImages)
-        
-        println("✅ Esquemas verificados/creados correctamente.")
-    }
-}
-```
-
-**Resultado:**
-```
-Primera ejecución:
-  → init.sql crea la BD
-  → SchemaUtils crea tablas si no existen
-  → ✅ Todo listo
-
-Ejecuciones posteriores:
-  → Las tablas ya existen
-  → SchemaUtils no hace nada
-  → ✅ Sin errores
-```
-
----
-
-### 🚀 Scripts de Despliegue Automatizados
-
-**Para Windows (`actualizar.bat`):**
-```batch
-@echo off
-echo [1/3] Actualizando desde GitHub...
-git pull origin master
-
-echo [2/3] Limpiando Docker...
-docker-compose down
-
-echo [3/3] Compilando y levantando...
-docker-compose up -d --build
-
-if %ERRORLEVEL% NEQ 0 (
-    echo ❌ ERROR: La compilación ha fallado.
-) else (
-    echo ✅ Servidor listo en http://localhost:8080
-)
-pause
-```
-
-**Para Linux/Mac (`deploy.sh`):**
-```bash
-#!/bin/bash
-git pull origin main
-docker-compose up -d --build
-```
-
-**Beneficio:** Un solo comando para actualizar todo el sistema.
-
----
-
-### 📊 Logging y Debugging Mejorado
-
-**Logs informativos en operaciones críticas:**
-
-```kotlin
-// En UsuarioRoutes.kt
-post("/auth/firebase") {
-    println("🔥 Recibiendo solicitud de autenticación con Firebase...")
-    
-    val verification = FirebaseAuthService.verifyIdToken(request.idToken)
-    
-    if (usuario == null) {
-        println("➕ Creando nuevo usuario desde Firebase: ${firebaseUser.email}")
-    } else {
-        println("✅ Usuario existente de Firebase: ${firebaseUser.email}")
-    }
-    
-    println("✅ Sesión creada para usuario de Firebase: ${usuario.email}")
-}
-
-// En ConexionDB.kt
-fun conectar() {
-    println("✅ Conexión establecida con éxito en $HOST")
-    println("✅ Base de datos respondiendo correctamente")
-}
-```
-
-**Salida de ejemplo:**
-```
-✅ Conexión establecida con éxito en mysql_db
-✅ Base de datos respondiendo correctamente
-✅ Esquemas verificados/creados correctamente.
-Application started in 0.303 seconds.
-Responding at http://0.0.0.0:8080
-🔥 Recibiendo solicitud de autenticación con Firebase...
-➕ Creando nuevo usuario desde Firebase: usuario@gmail.com
-✅ Sesión creada para usuario de Firebase: usuario@gmail.com
-```
-
----
-
-### 🔗 Relaciones en Base de Datos con CASCADE
-
-**Decisión de diseño:** Usar `ON DELETE CASCADE` para mantener integridad referencial.
-
-**Ejemplo:**
-```sql
--- Si se elimina un hogar, se borran automáticamente sus miembros
-CREATE TABLE household_members (
-  household_id BIGINT UNSIGNED NOT NULL,
-  user_id BIGINT UNSIGNED NOT NULL,
-  
-  CONSTRAINT fk_household_members_household
-    FOREIGN KEY (household_id) REFERENCES households(id)
-    ON DELETE CASCADE -- ← Aquí
-)
-```
-
-**Casos de uso:**
-
-| Tabla Padre | Tabla Hija | Acción | Resultado |
-|-------------|------------|--------|-----------|
-| `properties` | `property_images` | DELETE CASCADE | Si borras un piso, se borran sus fotos |
-| `bills` | `bill_splits` | DELETE CASCADE | Si borras una factura, se borra su reparto |
-| `households` | `household_members` | DELETE CASCADE | Si borras un hogar, se borran sus miembros |
-| `users` | `properties` | DELETE RESTRICT | **NO** puedes borrar un usuario si tiene pisos publicados |
-
----
-
-## 🔒 Seguridad y Middleware
-
-### Validación de Sesión
-
-El servidor utiliza el **plugin de sesiones de Ktor** para gestionar la cookie `USER_SESSION` con información cifrada del usuario.
-
-**Configuración de Sesión:**
-```kotlin
-install(Sessions) {
-    cookie<UserSession>("USER_SESSION") {
-        cookie.path = "/"
-        cookie.maxAgeInSeconds = 86400  // 24 horas
-    }
-}
-```
-
-### Control de Acceso por Roles (RBAC)
-
-Un interceptor valida el prefijo de la ruta. Si un usuario `STUDENT` intenta acceder a rutas `/owners` o `/admin`, la petición se bloquea antes de llegar a la lógica de negocio.
-
-**Ejemplo de Extensión de Autorización:**
-```kotlin
-suspend fun ApplicationCall.requireOwnerRole(): UserSession? {
-    val session = sessions.get<UserSession>()
-
-    if (session == null || session.role != Role.OWNER) {
-        respond(
-            HttpStatusCode.Forbidden,
-            mapOf("error" to "No tienes permisos de PROPIETARIO")
-        )
-        return null
-    }
-
-    return session
-}
-```
-
-### Hashing de Contraseñas
-
-Las contraseñas se hashean utilizando **BCrypt** antes de ser almacenadas:
-
-```kotlin
-object PasswordManager {
-    fun hash(password: String): String =
-        BCrypt.hashpw(password, BCrypt.gensalt())
-
-    fun verify(password: String, hashed: String): Boolean =
-        BCrypt.checkpw(password, hashed)
-}
-```
-
-### Autenticación con Firebase
-
-El backend soporta autenticación mediante **Firebase Authentication** para login social (Google, Apple, etc.):
-
-```kotlin
-suspend fun verifyIdToken(idToken: String): FirebaseTokenVerificationResponse {
-    val response = client.post("${FirebaseConfig.FIREBASE_AUTH_URL}/accounts:lookup") {
-        parameter("key", FirebaseConfig.FIREBASE_API_KEY)
-        contentType(ContentType.Application.Json)
-        setBody(mapOf("idToken" to idToken))
-    }
-
-    // Procesamiento de respuesta...
-}
-```
-
----
-
-## 🚀 Roadmap
-
-### En Desarrollo
-- [ ] Finalizar módulo de gastos y facturación
-- [ ] Sistema de notificaciones push
-- [ ] Búsqueda avanzada de propiedades con filtros
-
-### Planificado
-- [ ] **Módulo de WebSockets**: Mensajería instantánea y notificaciones en tiempo real
-- [ ] **Integración con Amazon S3**: Migración del almacenamiento de imágenes a buckets S3
-- [ ] **Algoritmo de Liquidación Automática**: Cálculo automático de balances mensuales entre usuarios
-- [ ] **Sistema de Reviews**: Valoraciones de propietarios e inquilinos
-- [ ] **Panel de Analytics**: Dashboard con métricas y estadísticas detalladas
-- [ ] **API de Pagos**: Integración con Stripe/PayPal para pagos online
-- [ ] **Modo Offline**: Sincronización de datos cuando no hay conexión
-
----
-
-## 📝 Licencia
-
-Este proyecto es parte de un trabajo académico desarrollado para la asignatura de Acceso a Datos.
-
----
-
-## 📞 Contacto y Soporte
-
-Para reportar bugs o solicitar nuevas funcionalidades, por favor abre un issue en el repositorio de GitHub.
-
----
-
-**Desarrollado con ❤️ por el equipo Flatly**
+Entre las mejoras identificadas destacan: implementar notificaciones push mediante Firebase Cloud Messaging para recordatorios de vencimiento de gastos, añadir un sistema de valoraciones entre propietarios e inquilinos, introducir paginacion en los endpoints de listado para mejorar el rendimiento con grandes volumenes de datos, y migrar la autenticacion a JWT para facilitar la integracion con plataformas de terceros.
