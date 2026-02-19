@@ -94,7 +94,7 @@ El patron de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al 
 
 ### Frontend (repositorio separado)
 
-- **Framework:** Flutter / Dart
+- **Framework:** Angular / TypeScript
 - **Plataformas:** Web y Movil
 
 ### Dependencias principales (`build.gradle.kts`)
