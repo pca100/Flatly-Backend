@@ -190,7 +190,7 @@ El despliegue local se gestiona mediante dos contenedores coordinados con Docker
 
 ### Conexion mediante Radmin VPN
 
-Para las pruebas de integracion con el cliente Flutter, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones complejas ni despliegues en la nube durante el desarrollo.
+Para las pruebas de integracion con el cliente Angular, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones complejas ni despliegues en la nube durante el desarrollo.
 
 ---
 
@@ -901,28 +901,41 @@ call.requireOwnership(resourceOwnerId) ?: return@delete
 
 ### Intercambio de datos JSON
 
-La comunicacion entre el backend Ktor y la app Flutter se realiza exclusivamente mediante JSON sobre HTTP. Flutter utiliza el paquete `http` o `dio` para realizar las peticiones. El cliente debe incluir la cabecera `Content-Type: application/json` en todas las peticiones con cuerpo.
+La comunicación entre el backend Ktor y la app Angular se realiza exclusivamente mediante JSON sobre HTTP. Angular utiliza el módulo `HttpClient` de `@angular/common/http` para realizar las peticiones. El cliente incluye automáticamente la cabecera `Content-Type: application/json` en todas las peticiones con cuerpo.
 
-**Ejemplo de peticion desde Flutter:**
-```dart
-final response = await http.post(
-  Uri.parse('http://<IP_VPN>:8080/users/auth/login'),
-  headers: {'Content-Type': 'application/json'},
-  body: jsonEncode({'email': email, 'password': password}),
-);
+**Ejemplo de peticion desde Angular:**
+```typescript
+// src/app/services/data.ts
+login(body: any) {
+  return this.http.post(`${this.url}/users/auth/login`, body);
+}
+```
+```typescript
+// Uso desde un componente (login.ts)
+this.data.login({ email: 'user@mail.com', password: '123456' }).subscribe({
+  next: (res) => console.log('Login OK:', res),
+  error: (err) => console.error('Error:', err)
+});
 ```
 
-### Gestion de cookies desde Flutter
+### Gestion de cookies desde Angular
 
-Dado que la autenticacion se basa en cookies, el cliente debe utilizar un gestor de cookies que persista y reenvie automaticamente la cookie `USER_SESSION` en cada peticion posterior al login.
+Dado que la autenticación se basa en cookies, el cliente debe reenviar automáticamente la cookie `USER_SESSION` en cada petición posterior al login. En Angular esto se gestiona mediante el interceptor `credentialsInterceptor`, que añade `withCredentials: true` a todas las peticiones dirigidas al backend.
 
-Con el paquete `dio` y `dio_cookie_manager`:
-```dart
-final dio = Dio();
-dio.interceptors.add(CookieManager(CookieJar()));
+```typescript
+// src/app/services/credentials-interceptor.ts
+const authReq = req.clone({
+  withCredentials: true
+});
+return next(authReq);
 ```
 
-Con `http` nativo, se debe extraer la cookie de la cabecera `Set-Cookie` del login y enviarla manualmente en cabecera `Cookie` en las siguientes peticiones.
+Este interceptor está registrado globalmente en `app.config.ts`:
+```typescript
+provideHttpClient(
+  withInterceptors([credentialsInterceptor])
+)
+```
 
 ### Requisitos de red para el despliegue
 
