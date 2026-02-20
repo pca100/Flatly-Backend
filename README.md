@@ -941,7 +941,7 @@ provideHttpClient(
 
 En **desarrollo local**, tanto el servidor como el dispositivo móvil deben estar conectados a la misma red Radmin VPN. La URL base de la API apunta a la IP VPN del equipo que ejecuta el contenedor Docker.
 
-En **producción**, el backend se despliega en un servidor con IP pública y la base de datos se aloja en AWS RDS. La app Flutter apunta a la URL pública del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comúnicacion.
+En **producción**, el backend se despliega en un servidor con IP pública y la base de datos se aloja en AWS RDS. La app Angular apunta a la URL pública del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comúnicacion.
 
 ---
 
