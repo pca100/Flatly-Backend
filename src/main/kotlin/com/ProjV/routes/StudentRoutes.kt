@@ -12,7 +12,7 @@ import io.ktor.server.request.*
 import kotlinx.serialization.Serializable
 
 fun Route.studentRouting() {
-    authenticate("auth-bearer") {
+    authenticate("auth-session","auth-bearer") {
         route("/students") {
 
             // ========================================

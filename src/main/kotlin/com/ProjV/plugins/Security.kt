@@ -14,14 +14,14 @@ fun Application.configureSecurity() {
             cookie.path = "/"
             cookie.maxAgeInSeconds = 86400  // 24 horas
 
-            // 🔒 SEGURIDAD: Protección contra XSS
+            // SEGURIDAD: Protección contra XSS
             cookie.httpOnly = true
 
-            // 🌐 DESARROLLO LOCAL (HTTP sin HTTPS)
+            // DESARROLLO LOCAL (HTTP sin HTTPS)
             // Permite que Angular en localhost:4200 envíe cookies a localhost:8080
             cookie.extensions["SameSite"] = "Lax"
 
-            /* 🚀 PRODUCCIÓN (cuando despliegues con HTTPS):
+            /* PRODUCCIÓN (cuando despliegues con HTTPS):
             cookie.extensions["SameSite"] = "None"
             cookie.secure = true  // Requiere HTTPS
             */
@@ -29,7 +29,6 @@ fun Application.configureSecurity() {
     }
 
     install(Authentication) {
-        // 1. Vía COOKIE (lo que ya tenías)
         session<UserSession>("auth-session") {
             validate { session -> session }
             challenge {
@@ -39,18 +38,18 @@ fun Application.configureSecurity() {
 
         // 2. Vía HEADER (lo que necesita tu compañero de Angular)
         bearer("auth-bearer") {
-             authenticate { tokenCredential ->
-               try {
-                 // Decodificar Base64 → JSON → UserSession
-                 val json = String(java.util.Base64.getDecoder().decode(tokenCredential.token))
-                 val session = kotlinx.serialization.json.Json.decodeFromString<UserSession>(json)
-                 if (session.email.isNotEmpty()) {
-                   UserIdPrincipal(session.id.toString())
-                 } else null
-               } catch (e: Exception) {
-                 null
-               }
-             }
-        }
-    }
+            authenticate { tokenCredential ->
+                try {
+                    // Decodificar Base64 → JSON → UserSession
+                    val json = String(java.util.Base64.getDecoder().decode(tokenCredential.token))
+                    val session = kotlinx.serialization.json.Json.decodeFromString<UserSession>(json)
+
+                    if (session.email.isNotEmpty()) {
+                        session
+                    } else null
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }}
 }

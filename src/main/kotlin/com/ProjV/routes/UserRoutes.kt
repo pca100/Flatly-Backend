@@ -1,5 +1,6 @@
 package com.ProjV.routes
 
+import com.ProjV.plugins.requireSession
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.UsersDTO
 import com.ProjV.domain.request.UpdateUserRequest
@@ -7,6 +8,7 @@ import com.ProjV.domain.request.LoginRequest
 import com.ProjV.domain.request.RegisterRequest
 import com.ProjV.firebase.FirebaseAuthService
 import com.ProjV.firebase.FirebaseTokenRequest
+import com.ProjV.plugins.getCurrentSession
 import com.ProjV.services.FavoritesService
 import com.ProjV.services.UsersService
 import io.ktor.http.*
@@ -135,32 +137,44 @@ fun Route.usuarioRouting() {
                     call.respond(HttpStatusCode.InternalServerError, "Error de autenticación")
                 }
             }
-
-            /**
-             * GET /users/auth/session
-             * Check if the current session is active.
-             * Useful for frontend app initialization.
-             */
-            get("/session") {
-                val session = call.principal<UserSession>()
-                if (session != null) {
-                    val usuario = service.buscarPorId(session.id ?: -1)
-                    if (usuario != null) {
-                        call.respond(
-                            HttpStatusCode.OK,
-                            mapOf("active" to true, "user" to usuario.toResponse())
-                        )
-                        return@get
-                    }
-                }
-                call.respond(HttpStatusCode.OK, mapOf("active" to false))
-            }
         }
 
         // ========================================
         // PROTECTED ROUTES (Require 'auth-session')
         // ========================================
-        authenticate("auth-bearer") {
+        authenticate( "auth-session", "auth-bearer") {
+            /**
+             * GET /users/session
+             * Check if the current session is active.
+             * Useful for frontend app initialization.
+             */
+            get("/session") {
+                try {
+                    val session = call.getCurrentSession()
+
+                    if (session != null) {
+                        val usuario = service.buscarPorId(session.id ?: -1)
+                        if (usuario != null) {
+                            // CAMBIO AQUÍ: Usamos SessionResponse en lugar de mapOf
+                            call.respond(
+                                HttpStatusCode.OK,
+                                SessionResponse(
+                                    active = true,
+                                    user = usuario.toResponse()
+                                )
+                            )
+                            return@get
+                        }
+                    }
+
+                    // Respuesta cuando no hay sesión
+                    call.respond(HttpStatusCode.OK, SessionResponse(active = false))
+
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Error en /session", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error interno de serialización"))
+                }
+            }
 
             /**
              * POST /users/logout
@@ -278,14 +292,6 @@ fun Route.usuarioRouting() {
 /**
  * Extension to get session safely or respond Unauthorized
  */
-private suspend fun ApplicationCall.requireSession(): UserSession? {
-    val session = principal<UserSession>()
-    if (session == null || session.id == null) {
-        this.respond(HttpStatusCode.Unauthorized, "Sesión inválida o expirada")
-        return null
-    }
-    return session
-}
 
 private fun UsersDTO.toUserSession(): UserSession {
     return UserSession(email = this.email, id = this.id, role = this.role)
@@ -330,4 +336,10 @@ data class UserResponse(
 data class AuthResponse(
     val message: String,
     val user: UserResponse
+)
+
+@Serializable
+data class SessionResponse(
+    val active: Boolean,
+    val user: UserResponse? = null
 )

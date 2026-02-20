@@ -4,15 +4,16 @@ import com.ProjV.data.Role
 import com.ProjV.domain.UserSession
 import io.ktor.http.*
 import io.ktor.server.application.*
-import io.ktor.server.auth.* import io.ktor.server.response.*
+import io.ktor.server.auth.*
+import io.ktor.server.response.*
 import io.ktor.server.sessions.*
 
 /**
- * Valida si el usuario tiene los roles permitidos.
+ * Valida si el usuario tiene los roles permitidos consultando la sesión.
  */
 suspend fun ApplicationCall.requireRole(vararg allowedRoles: Role): UserSession? {
-    // principal<T>() ahora funcionará porque añadimos el import 'server.auth' arriba
-    val session = principal<UserSession>()
+    // Cambiado a authentication.principal para Ktor 3.x
+    val session = this.authentication.principal<UserSession>()
 
     if (session == null) {
         respond(
@@ -37,7 +38,7 @@ suspend fun ApplicationCall.requireRole(vararg allowedRoles: Role): UserSession?
     return session
 }
 
-// Atajos para roles específicos
+// Atajos útiles para tus rutas
 suspend fun ApplicationCall.requireStudentRole(): UserSession? = requireRole(Role.STUDENT)
 suspend fun ApplicationCall.requireOwnerRole(): UserSession? = requireRole(Role.OWNER)
 suspend fun ApplicationCall.requireAdminRole(): UserSession? = requireRole(Role.ADMIN)

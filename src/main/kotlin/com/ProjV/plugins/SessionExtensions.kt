@@ -7,10 +7,17 @@ import io.ktor.server.auth.*
 import io.ktor.server.response.*
 import io.ktor.server.sessions.*
 
+/**
+ * Obtiene la sesión actual del contexto de autenticación.
+ */
 fun ApplicationCall.getCurrentSession(): UserSession? {
-    return principal<UserSession>()
+    // Usamos .authentication para evitar el aviso de "tachado"
+    return this.authentication.principal<UserSession>()
 }
 
+/**
+ * Obliga a que exista una sesión; si no, responde con 401.
+ */
 suspend fun ApplicationCall.requireSession(): UserSession? {
     val session = getCurrentSession()
     if (session == null) {
@@ -26,6 +33,9 @@ fun ApplicationCall.getCurrentUserId(): Long? {
     return getCurrentSession()?.id
 }
 
+/**
+ * Obtiene el ID del usuario o lanza un error de servidor si falta.
+ */
 suspend fun ApplicationCall.requireUserId(): Long? {
     val session = requireSession() ?: return null
     val userId = session.id
@@ -41,12 +51,15 @@ suspend fun ApplicationCall.requireUserId(): Long? {
     return userId
 }
 
+/**
+ * Verifica si el usuario actual es el dueño de un recurso.
+ */
 suspend fun ApplicationCall.requireOwnership(resourceOwnerId: Long): Boolean {
     val userId = requireUserId() ?: return false
     if (userId != resourceOwnerId) {
         respond(
             HttpStatusCode.Forbidden,
-            mapOf("error" to "No tienes permisos para acceder a este recurso")
+            mapOf("error" to "No tienes permiso para acceder a este recurso")
         )
         return false
     }

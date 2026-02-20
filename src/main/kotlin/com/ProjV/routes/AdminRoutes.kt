@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 fun Route.adminRouting() {
-    authenticate( "auth-bearer") {
+    authenticate( "auth-session","auth-bearer") {
         route("/admin") {
 
             // ========================================
