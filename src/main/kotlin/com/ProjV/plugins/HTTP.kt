@@ -7,15 +7,15 @@ import io.ktor.http.*
 fun Application.configureHTTP() {
     install(CORS) {
         // DESARROLLO: Permite Angular en localhost:4200
-        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200")
 
         // Si necesitas acceder desde tu móvil en la red local (Radmin VPN):
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
 
 
 
@@ -41,5 +41,11 @@ fun Application.configureHTTP() {
 
         // Exponer headers personalizados si los usas
         exposeHeader(HttpHeaders.SetCookie)
+
+        /*
+        esta funcion asegura la conexion pero no se deve usar
+        anyHost()
+         */
+
     }
 }
