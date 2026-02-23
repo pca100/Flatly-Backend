@@ -11,6 +11,13 @@ fun Application.configureHTTP() {
 
         // Si necesitas acceder desde tu móvil en la red local (Radmin VPN):
         allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200", schemes = listOf("http"))
+        allowHost("localhost:4200", schemes = listOf("http"))
+
+
 
         /* PRODUCCIÓN: Reemplaza con tu dominio real
         allowHost("tu-dominio.com", schemes = listOf("https"))
