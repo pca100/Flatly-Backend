@@ -19,7 +19,7 @@ fun Application.configureSecurity() {
 
             // DESARROLLO LOCAL (HTTP sin HTTPS)
             // Permite que Angular en localhost:4200 envíe cookies a localhost:8080
-            cookie.extensions["SameSite"] = "Lax"
+            cookie.extensions["SameSite"] = "none"
 
             /* PRODUCCIÓN (cuando despliegues con HTTPS):
             cookie.extensions["SameSite"] = "None"
