@@ -31,7 +31,6 @@ fun Application.configureSecurity() {
             }
         }
 
-
         // 2. Vía HEADER (lo que necesita tu compañero de Angular)
         bearer("auth-bearer") {
             authenticate { tokenCredential ->
