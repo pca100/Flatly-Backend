@@ -142,7 +142,7 @@ fun Route.usuarioRouting() {
         // ========================================
         // PROTECTED ROUTES (Require 'auth-session')
         // ========================================
-        authenticate( "auth-session", "auth-bearer") {
+        authenticate( "auth-session"/*, "auth-bearer"*/) {
             /**
              * GET /users/session
              * Check if the current session is active.
