@@ -1,6 +1,7 @@
 package com.ProjV.plugins
 
 import com.ProjV.domain.UserSession // Importamos desde domain
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.plugin
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -25,9 +26,12 @@ fun Application.configureSecurity() {
     install(Authentication) {
         // Asegúrate de que tus rutas usen este nombre exacto: "auth-session"
         session<UserSession>("auth-session") {
-            validate { session -> session }
+            validate { session ->
+                if (session.email.isNotEmpty()) session else null
+            }
             challenge {
-                call.respondText("401: No autorizado", status = io.ktor.http.HttpStatusCode.Unauthorized)
+                // Esto es lo que ves en la consola
+                call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "Sesión inválida"))
             }
         }
 

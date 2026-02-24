@@ -76,15 +76,15 @@ fun Route.usuarioRouting() {
              */
             post("/login") {
                 val loginReq = call.receive<LoginRequest>()
-                val usuario = service.login(loginReq)
+                val user = service.login(loginReq)
 
-                if (usuario != null) {
-                    call.sessions.set(usuario.toUserSession())
+                if (user != null) {
+                    call.sessions.set(user.toUserSession())
                     call.respond(
                         HttpStatusCode.OK,
                         AuthResponse(
                             message = "Login exitoso",
-                            user = usuario.toResponse()
+                            user = user.toResponse()
                         )
                     )
                 } else {
@@ -142,7 +142,7 @@ fun Route.usuarioRouting() {
         // ========================================
         // PROTECTED ROUTES (Require 'auth-session')
         // ========================================
-        authenticate( "auth-session"/*, "auth-bearer"*/) {
+        authenticate( "auth-session") {
             /**
              * GET /users/session
              * Check if the current session is active.
