@@ -13,7 +13,7 @@ fun Application.configureSecurity() {
         cookie<UserSession>("USER_SESSION") {
             cookie.path = "/"
             cookie.maxAgeInSeconds = 86400  // 24 horas
-
+            cookie.secure = false
             // SEGURIDAD: Protección contra XSS
             cookie.httpOnly = true
 
@@ -51,5 +51,6 @@ fun Application.configureSecurity() {
                     null
                 }
             }
-        }}
+        }
+    }
 }
