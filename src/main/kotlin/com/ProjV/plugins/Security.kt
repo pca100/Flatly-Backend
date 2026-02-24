@@ -12,29 +12,25 @@ fun Application.configureSecurity() {
     install(Sessions) {
         cookie<UserSession>("USER_SESSION") {
             cookie.path = "/"
-            cookie.maxAgeInSeconds = 86400  // 24 horas
-            cookie.secure = false
-            // SEGURIDAD: Protección contra XSS
-            cookie.httpOnly = true
+            cookie.maxAgeInSeconds = 86400
+            cookie.secure = false      // Obligatorio: false para HTTP
+            cookie.httpOnly = true     // Recomendado: seguridad contra XSS
 
-            // DESARROLLO LOCAL (HTTP sin HTTPS)
-            // Permite que Angular en localhost:4200 envíe cookies a localhost:8080
+            // CAMBIO CLAVE: Usa "Lax" en lugar de "none".
+            // "none" solo funciona si secure = true (requiere HTTPS).
             cookie.extensions["SameSite"] = "Lax"
-
-            /* PRODUCCIÓN (cuando despliegues con HTTPS):
-            cookie.extensions["SameSite"] = "None"
-            cookie.secure = true  // Requiere HTTPS
-            */
         }
     }
 
     install(Authentication) {
+        // Asegúrate de que tus rutas usen este nombre exacto: "auth-session"
         session<UserSession>("auth-session") {
             validate { session -> session }
             challenge {
-                call.respondText("401: No autorizado. Debes iniciar sesión.", status = io.ktor.http.HttpStatusCode.Unauthorized)
+                call.respondText("401: No autorizado", status = io.ktor.http.HttpStatusCode.Unauthorized)
             }
         }
+
 
         // 2. Vía HEADER (lo que necesita tu compañero de Angular)
         bearer("auth-bearer") {

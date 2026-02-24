@@ -6,47 +6,21 @@ import io.ktor.http.*
 
 fun Application.configureHTTP() {
     install(CORS) {
-        // DESARROLLO: Permite Angular en localhost:4200
-        //allowHost("localhost:4200", schemes = listOf("http", "https"))
+        // Añade explícitamente la IP desde la que se abre el navegador (la de la captura)
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
+        allowHost("localhost:4200")
 
-        // Si necesitas acceder desde tu móvil en la red local (Radmin VPN):
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-
-
-
-        /* PRODUCCIÓN: Reemplaza con tu dominio real
-        allowHost("tu-dominio.com", schemes = listOf("https"))
-        */
-
-        // Métodos HTTP permitidos
+        allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Put)
         allowMethod(HttpMethod.Delete)
-        allowMethod(HttpMethod.Patch)
-        allowMethod(HttpMethod.Options)
 
-        // Headers permitidos
-        allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
-        allowHeader(HttpHeaders.Accept)
+        allowHeader(HttpHeaders.Authorization)
 
-        // CRÍTICO: Permite envío de cookies cross-origin
-        allowCredentials = true
-
-        // Exponer headers personalizados si los usas
+        allowCredentials = true // Vital para que viajen las cookies
         exposeHeader(HttpHeaders.SetCookie)
-
-        /*
-        esta funcion asegura la conexion pero no se deve usar
-        anyHost()
-         */
-
     }
 }
