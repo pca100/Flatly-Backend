@@ -190,13 +190,11 @@ fun Route.usuarioRouting() {
              * Get current logged-in user details.
              */
             get("/me") {
-                val session = call.requireSession() ?: return@get
-                val usuario = service.buscarPorId(session.id!!)
-
-                if (usuario != null) {
-                    call.respond(usuario.toResponse())
+                val user = call.principal<UserSession>()
+                if (user == null) {
+                    call.respondText("El servidor tiene la cookie pero no reconoce al usuario", status = HttpStatusCode.Unauthorized)
                 } else {
-                    call.respond(HttpStatusCode.NotFound, "Usuario no encontrado")
+                    call.respond(user)
                 }
             }
 

@@ -27,11 +27,12 @@ fun Application.configureSecurity() {
         // Asegúrate de que tus rutas usen este nombre exacto: "auth-session"
         session<UserSession>("auth-session") {
             validate { session ->
-                if (session.email.isNotEmpty()) session else null
-            }
-            challenge {
-                // Esto es lo que ves en la consola
-                call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "Sesión inválida"))
+                println("Validando sesión para: ${session.email}") // Esto saldrá en tu consola de IntelliJ/Ktor
+                if (session.email.isNotEmpty()) {
+                    session
+                } else {
+                    null
+                }
             }
         }
 
