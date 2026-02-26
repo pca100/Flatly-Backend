@@ -332,7 +332,46 @@ fun Route.usuarioRouting() {
                 }
             }
 
+            @Serializable
+            data class AdminRequest(val adminPass: String)
 
+            fun Route.adminConversionRoute() {
+
+                // Ruta: PUT /users/me/becomeAdmin
+                put("/me/becomeAdmin") {
+                    // 2. Obtenemos la sesión actual
+                    val session = call.requireSession() ?: return@put
+
+                    // 3. Intentamos recibir el JSON
+                    val request = try {
+                        call.receive<AdminRequest>()
+                    } catch (e: Exception) {
+                        call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Cuerpo JSON inválido o falta 'adminPass'"))
+                        return@put
+                    }
+
+                    // 4. Verificamos la contraseña "Root"
+                    if (request.adminPass != "Root") {
+                        call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "Contraseña de administrador incorrecta"))
+                        return@put
+                    }
+
+                    // 5. Actualizamos en la DB
+                    val updated = UsersDAO.updateRole(session.id!!, Role.ADMIN)
+
+                    if (updated) {
+                        val newSession = session.copy(role = Role.ADMIN)
+
+                        // 6. Actualizamos sesión y principal para que el cambio sea instantáneo
+                        call.sessions.set(newSession)
+                        call.authentication.principal(newSession)
+
+                        call.respond(HttpStatusCode.OK, mapOf("message" to "Ahora eres ADMINISTRADOR"))
+                    } else {
+                        call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "No se pudo actualizar el rol"))
+                    }
+                }
+            }
         }
     }
 }
