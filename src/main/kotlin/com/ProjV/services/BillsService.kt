@@ -1,4 +1,14 @@
+package com.ProjV.services
+
+import com.ProjV.data.BillsDAO
+import com.ProjV.domain.BillsDTO
+
 object BillsService {
+
+    fun getMyHouseholdBills(userId: Long): List<BillsDTO> {
+        return BillsDAO.getBillsByMemberUser(userId)
+    }
+
 /*
     fun createBillWithSplits(
         factura: FacturasDTO,

@@ -105,4 +105,16 @@ object BillsDAO {
     fun deleteBill(id: Long) = transaction {
         Bills.deleteWhere { Bills.id eq id }
     }
+
+    fun getBillsByMemberUser(userId: Long): List<BillsDTO> = transaction {
+
+        val householdId = HouseholdMemberDAO.getHouseholdsByUser(userId).firstOrNull()
+            ?: return@transaction emptyList()
+
+        Bills.selectAll().where { Bills.householdId eq householdId }
+            .map { row ->
+                // Usamos tu mapeador existente toBillsDTO()
+                row.toBillsDTO()
+            }
+    }
 }

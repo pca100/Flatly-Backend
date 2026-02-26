@@ -2,7 +2,9 @@ package com.ProjV.routes
 
 import com.ProjV.data.BillSplitsDAO
 import com.ProjV.data.HouseholdMemberDAO
+import com.ProjV.domain.BillsDTO
 import com.ProjV.plugins.requireStudentRole
+import com.ProjV.services.BillsService
 import com.ProjV.services.HouseholdService
 import io.ktor.http.*
 import io.ktor.server.auth.*
@@ -229,6 +231,24 @@ fun Route.studentRouting() {
                 } catch (e: Exception) {
                     call.application.environment.log.error("Get Expense Summary Error", e)
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al calcular resumen"))
+                }
+            }
+            // Dentro de studentRouting() -> route("/students")
+            get("/households/myBills") {
+                // Extraemos el usuario de la cookie automáticamente
+                val session = call.requireStudentRole() ?: return@get
+
+                try {
+                    // Buscamos las facturas del hogar al que pertenece este usuario
+                    val bills = BillsService.getMyHouseholdBills(session.id!!)
+
+                    if (bills.isEmpty()) {
+                        call.respond(HttpStatusCode.OK, emptyList<BillsDTO>())
+                    } else {
+                        call.respond(HttpStatusCode.OK, bills)
+                    }
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener las facturas"))
                 }
             }
         }
