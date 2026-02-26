@@ -1,5 +1,7 @@
 package com.ProjV.routes
 
+import com.ProjV.data.Role
+import com.ProjV.data.UsersDAO
 import com.ProjV.plugins.requireSession
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.UsersDTO
@@ -279,6 +281,58 @@ fun Route.usuarioRouting() {
                     call.respond(HttpStatusCode.BadRequest, "ID inválido")
                 }
             }
+
+            /**
+             * PUT /users/me/become-owner
+             * Cambia el rol del usuario autenticado de STUDENT a OWNER.
+             */
+            put("/me/becomeOwner") {
+                val session = call.requireSession() ?: return@put
+
+                if (session.role != Role.STUDENT) {
+                    call.respond(
+                        HttpStatusCode.Conflict,
+                        mapOf("error" to "Solo los estudiantes pueden convertirse en propietarios")
+                    )
+                    return@put
+                }
+
+                val updated = UsersDAO.updateRole(session.id!!, Role.OWNER)
+
+                if (updated) {
+                    // Actualizar la cookie con el nuevo rol
+                    call.sessions.set(session.copy(role = Role.OWNER))
+                    call.respond(HttpStatusCode.OK, mapOf("message" to "Ahora eres propietario"))
+                } else {
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "No se pudo actualizar el rol"))
+                }
+            }
+            /**
+             * PUT /users/me/return-student
+             * Cambia el rol del usuario autenticado de OWNER a STUDENT.
+             */
+            put("/me/returnStudent") {
+                val session = call.requireSession() ?: return@put
+
+                if (session.role != Role.OWNER) {
+                    call.respond(
+                        HttpStatusCode.Conflict,
+                        mapOf("error" to "Solo los propietarios pueden volver a ser estudiantes")
+                    )
+                    return@put
+                }
+
+                val updated = UsersDAO.updateRole(session.id!!, Role.STUDENT)
+
+                if (updated) {
+                    call.sessions.set(session.copy(role = Role.STUDENT))
+                    call.respond(HttpStatusCode.OK, mapOf("message" to "Ahora eres estudiante"))
+                } else {
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "No se pudo actualizar el rol"))
+                }
+            }
+
+
         }
     }
 }
