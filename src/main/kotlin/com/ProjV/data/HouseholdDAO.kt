@@ -27,7 +27,7 @@ object HouseholdDAO {
         id = this[Households.id],
         name = this[Households.name],
         createdBy = this[Households.createdBy],
-        property_id = this[Households.property_id],
+        property_id = this[Households.property_id],   // ya es Long? porque la columna es nullable
         householdsCreatedAt = this[Households.createdAt],
     )
 
@@ -44,7 +44,7 @@ object HouseholdDAO {
         Households.insert {
             it[name] = household.name
             it[createdBy] = household.createdBy
-            it[property_id] = if (household.property_id != 0L) household.property_id else null
+            it[property_id] = household.property_id   // Long? encaja con columna nullable
         } get Households.id
     }
 
