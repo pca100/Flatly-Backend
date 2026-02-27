@@ -14,6 +14,7 @@ import io.ktor.server.request.*
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 import com.ProjV.domain.TagsDTO
+import com.ProjV.services.HouseholdService
 import com.ProjV.services.TagsService
 
 fun Route.adminRouting() {
@@ -314,6 +315,7 @@ fun Route.adminRouting() {
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al eliminar propiedad"))
                 }
             }
+
             // ========================================
             // TAGS MANAGEMENT
             // ========================================
@@ -402,6 +404,25 @@ fun Route.adminRouting() {
                 } catch (e: Exception) {
                     call.application.environment.log.error("Admin Update Tag Error", e)
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al actualizar tag"))
+                }
+            }
+            // ========================================
+            // HOUSEHOLDS MANAGEMENT (ADMIN OVERSIGHT)
+            // ========================================
+
+            /**
+             * GET /admin/households
+             * View all households in the system.
+             */
+            get("/households") {
+                call.requireAdminRole() ?: return@get
+
+                try {
+                    val households = HouseholdService.listarHogares()
+                    call.respond(HttpStatusCode.OK, households)
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Admin List Households Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al listar hogares"))
                 }
             }
         }
