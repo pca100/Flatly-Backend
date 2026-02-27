@@ -44,6 +44,7 @@ object HouseholdDAO {
         Households.insert {
             it[name] = household.name
             it[createdBy] = household.createdBy
+            it[property_id] = if (household.property_id != 0L) household.property_id else null
         } get Households.id
     }
 

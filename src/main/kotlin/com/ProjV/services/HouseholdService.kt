@@ -31,13 +31,8 @@ object HouseholdService {
      * Aquí podríamos verificar si el alguien ya ha registrado ese piso antes.
      */
 
-    //recordatorio necesitamos aplicar la conexion con la verificacion de vivienda
-    fun registrarHogar(Hogar: HouseholdsDTO): Long {
-        // Ejemplo de regla de negocio: Comprobar si el id ya está en la lista
-        val existe = UsersDAO.getAllUsers().any { it.id == Hogar.id }
-        if (existe) return -1
-
-        return HouseholdDAO.insertHousehold(Hogar)
+    fun registrarHogar(hogar: HouseholdsDTO): Long {
+        return HouseholdDAO.insertHousehold(hogar)
     }
 
 

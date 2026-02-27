@@ -147,7 +147,7 @@ fun Route.ownerRouting() {
                 val session = call.requireOwnerRole() ?: return@post
                 val req = call.receive<CreateHouseholdRequest>()
 
-                // Validation: Owner must own the property
+                // Validación: si viene propertyId, el owner debe ser dueño de esa propiedad
                 if (req.propertyId != null) {
                     val prop = PropertiesService.buscarPropiedadPorId(req.propertyId)
                     if (prop == null || prop.ownerId != session.id) {
@@ -164,7 +164,7 @@ fun Route.ownerRouting() {
                         id = 0,
                         name = req.name,
                         createdBy = session.id!!,
-                        property_id = req.propertyId ?: 0,
+                        property_id = req.propertyId ?: 0L,
                         householdsCreatedAt = LocalDateTime.now()
                     )
 
@@ -173,17 +173,20 @@ fun Route.ownerRouting() {
                     if (id > 0) {
                         call.respond(
                             HttpStatusCode.Created,
-                            mapOf(
-                                "message" to "Hogar creado exitosamente",
-                                "id" to id
-                            )
+                            CreateHouseholdResponse("Hogar creado exitosamente", id)
                         )
                     } else {
-                        call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear hogar"))
+                        call.respond(
+                            HttpStatusCode.InternalServerError,
+                            mapOf("error" to "Error al crear hogar")
+                        )
                     }
                 } catch (e: Exception) {
                     call.application.environment.log.error("Create Household Error", e)
-                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear hogar"))
+                    call.respond(
+                        HttpStatusCode.InternalServerError,
+                        mapOf("error" to "Error al crear hogar: ${e.message}")
+                    )
                 }
             }
 
@@ -408,3 +411,6 @@ private fun PropertiesDTO.toOwnerPropertyResponse(): OwnerPropertyResponse {
 }
 @Serializable
 data class CreatePropertyResponse(val message: String, val id: Long)
+
+@Serializable
+data class CreateHouseholdResponse(val message: String, val id: Long)
