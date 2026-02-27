@@ -13,6 +13,8 @@ import io.ktor.server.routing.*
 import io.ktor.server.request.*
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
+import com.ProjV.domain.TagsDTO
+import com.ProjV.services.TagsService
 
 fun Route.adminRouting() {
     authenticate( "auth-session") {
@@ -312,6 +314,96 @@ fun Route.adminRouting() {
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al eliminar propiedad"))
                 }
             }
+            // ========================================
+            // TAGS MANAGEMENT
+            // ========================================
+
+            /**
+             * GET /admin/tags
+             * Listar todos los tags disponibles.
+             */
+            get("/tags") {
+                call.requireAdminRole() ?: return@get
+
+                try {
+                    val tags = TagsService.listarTags()
+                    call.respond(HttpStatusCode.OK, tags)
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Admin List Tags Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al listar tags"))
+                }
+            }
+
+            /**
+             * POST /admin/tags
+             * Crear un nuevo tag.
+             * Body: { "name": "Ascensor" }
+             */
+            post("/tags") {
+                call.requireAdminRole() ?: return@post
+
+                try {
+                    val req = call.receive<TagRequest>()
+
+                    if (req.name.isBlank()) {
+                        call.respond(HttpStatusCode.BadRequest, mapOf("error" to "El nombre del tag no puede estar vacío"))
+                        return@post
+                    }
+
+                    val newTag = TagsDTO(id = 0, name = req.name.trim())
+                    val id = TagsService.registrarTag(newTag)
+
+                    if (id > 0) {
+                        call.respond(HttpStatusCode.Created, mapOf("message" to "Tag creado", "id" to id))
+                    } else {
+                        call.respond(HttpStatusCode.Conflict, mapOf("error" to "El tag ya existe"))
+                    }
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Admin Create Tag Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear tag"))
+                }
+            }
+
+            /**
+             * PUT /admin/tags/{id}
+             * Editar el nombre de un tag existente.
+             * Body: { "name": "Terraza" }
+             */
+            put("/tags/{id}") {
+                call.requireAdminRole() ?: return@put
+
+                val tagId = call.parameters["id"]?.toLongOrNull()
+                if (tagId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID de tag inválido"))
+                    return@put
+                }
+
+                try {
+                    val req = call.receive<TagRequest>()
+
+                    if (req.name.isBlank()) {
+                        call.respond(HttpStatusCode.BadRequest, mapOf("error" to "El nombre no puede estar vacío"))
+                        return@put
+                    }
+
+                    val tag = TagsService.buscarPorIdTag(tagId)
+                    if (tag == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "Tag con id $tagId no encontrado"))
+                        return@put
+                    }
+
+                    val updated = TagsService.actualizarTag(tagId, TagsDTO(id = tagId, name = req.name.trim()))
+
+                    if (updated > 0) {
+                        call.respond(HttpStatusCode.OK, mapOf("message" to "Tag actualizado", "id" to tagId, "name" to req.name.trim()))
+                    } else {
+                        call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "No se pudo actualizar el tag"))
+                    }
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Admin Update Tag Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al actualizar tag"))
+                }
+            }
         }
     }
 }
@@ -371,3 +463,7 @@ private fun UsersDTO.toAdminResponse(): AdminUserResponse {
         avatarUrl = this.avatarUrl
     )
 }
+@Serializable
+data class TagRequest(
+    val name: String
+)

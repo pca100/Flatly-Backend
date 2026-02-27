@@ -51,7 +51,7 @@ fun Route.ownerRouting() {
                 )
 
                 try {
-                    val resultId = PropertiesService.registrarPropiedad(newProperty)
+                    val resultId = PropertiesService.addPropiedad(newProperty)
 
                     if (resultId > 0) {
                         call.respond(
