@@ -7,12 +7,12 @@ import java.time.LocalDateTime
 object Properties : Table("properties") {
 
     val id = long("id").autoIncrement()
-    val ownerId = long("owner_id")
+    val ownerId = long("owner_id").autoIncrement()
 
     val title = varchar("title", 150)
     val description = text("description").nullable()
 
-    val priceMonth = double("price_month")
+    val priceMonth = decimal("price_month", 10, 2)
 
     val city = varchar("city", 80)
     val zone = varchar("zone", 120)

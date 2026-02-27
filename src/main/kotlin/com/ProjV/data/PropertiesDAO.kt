@@ -9,6 +9,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import kotlin.toBigDecimal
 
 /**
  * Data Access Object for managing property listings
@@ -29,7 +30,7 @@ object PropertiesDAO {
         ownerId = this[Properties.ownerId],
         title = this[Properties.title],
         description = this[Properties.description],
-        priceMonth = this[Properties.priceMonth],
+        priceMonth = this[Properties.priceMonth].toDouble(),
         city = this[Properties.city],
         zone = this[Properties.zone],
         rooms = this[Properties.rooms],
@@ -55,7 +56,7 @@ object PropertiesDAO {
             it[ownerId] = property.ownerId
             it[title] = property.title
             it[description] = property.description
-            it[priceMonth] = property.priceMonth
+            it[priceMonth] = property.priceMonth.toBigDecimal()
             it[city] = property.city
             it[zone] = property.zone
             it[rooms] = property.rooms
@@ -82,7 +83,7 @@ object PropertiesDAO {
             it[ownerId] = property.ownerId
             it[title] = property.title
             it[description] = property.description
-            it[priceMonth] = property.priceMonth
+            it[priceMonth] = property.priceMonth.toBigDecimal()
             it[city] = property.city
             it[zone] = property.zone
             it[rooms] = property.rooms

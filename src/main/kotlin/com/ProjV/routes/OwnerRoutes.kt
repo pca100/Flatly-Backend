@@ -68,8 +68,9 @@ fun Route.ownerRouting() {
                         )
                     }
                 } catch (e: Exception) {
-                    call.application.environment.log.error("Create Property Error", e)
-                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear propiedad"))
+                    call.application.environment.log.error("Create Property Error: ${e.message}", e)
+                    e.printStackTrace()  // añade esto temporalmente
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear propiedad: ${e.message}"))
                 }
             }
 
