@@ -56,10 +56,7 @@ fun Route.ownerRouting() {
                     if (resultId > 0) {
                         call.respond(
                             HttpStatusCode.Created,
-                            mapOf(
-                                "message" to "Propiedad creada exitosamente",
-                                "id" to resultId
-                            )
+                            CreatePropertyResponse("Propiedad creada exitosamente", resultId)
                         )
                     } else {
                         call.respond(
@@ -409,3 +406,5 @@ private fun PropertiesDTO.toOwnerPropertyResponse(): OwnerPropertyResponse {
         createdAt = this.propertiesCreatedAt.toString()
     )
 }
+@Serializable
+data class CreatePropertyResponse(val message: String, val id: Long)
