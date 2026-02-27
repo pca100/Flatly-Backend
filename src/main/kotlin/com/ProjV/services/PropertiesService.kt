@@ -57,6 +57,24 @@ object PropertiesService {
         return PropertiesDAO.insertProperty(propiedad)
     }
 
+    fun listarPropiedadesCompletas(): List<PropertiesDTO> {
+        val properties = PropertiesDAO.getAllProperties()
+        return properties.map { property ->
+            property.copy(
+                tags = PropertyTagsDAO.getTagsByProperty(property.id),
+                images = PropertyImagesDAO.getImagesByProperty(property.id)
+            )
+        }
+    }
+
+    fun buscarPropiedadCompletaPorId(id: Long): PropertiesDTO? {
+        val property = PropertiesDAO.getPropertyById(id) ?: return null
+        return property.copy(
+            tags = PropertyTagsDAO.getTagsByProperty(property.id),
+            images = PropertyImagesDAO.getImagesByProperty(property.id)
+        )
+    }
+
     // --- MÉTODOS DE BÚSQUEDA Y FILTRADO ---
 
     /*fun buscarPropiedades(

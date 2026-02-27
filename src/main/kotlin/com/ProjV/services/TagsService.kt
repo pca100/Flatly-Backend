@@ -1,5 +1,6 @@
 package com.ProjV.services
 
+import com.ProjV.data.PropertyTagsDAO
 import com.ProjV.data.TagsDAO
 import com.ProjV.domain.TagsDTO
 import kotlin.collections.any
@@ -48,5 +49,8 @@ object TagsService {
      */
     fun borrartag(id: Long): Int {
         return TagsDAO.deleteTag(id)
+    }
+    fun getTagsByProperty(propertyId: Long): List<TagsDTO> {
+        return PropertyTagsDAO.getTagsByProperty(propertyId)
     }
 }

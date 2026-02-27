@@ -1,6 +1,7 @@
 package com.ProjV.routes
 
 import com.ProjV.services.PropertiesService
+import com.ProjV.services.TagsService
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -22,24 +23,19 @@ fun Route.propertiesRouting() {
                 val maxPrice = call.request.queryParameters["maxPrice"]?.toDoubleOrNull()
                 val rooms = call.request.queryParameters["rooms"]?.toIntOrNull()
                 val furnished = call.request.queryParameters["furnished"]?.toBooleanStrictOrNull()
-
-                // Filtros de zona del mapa (bounding box)
                 val minLat = call.request.queryParameters["minLat"]?.toDoubleOrNull()
                 val maxLat = call.request.queryParameters["maxLat"]?.toDoubleOrNull()
                 val minLon = call.request.queryParameters["minLon"]?.toDoubleOrNull()
                 val maxLon = call.request.queryParameters["maxLon"]?.toDoubleOrNull()
 
-                var propiedades = PropertiesService.listarPropiedades()
+                var propiedades = PropertiesService.listarPropiedadesCompletas()  // ← cambiado
                     .filter { it.isAvailable }
 
-                // Aplicar filtros
                 if (city != null) propiedades = propiedades.filter { it.city.contains(city, ignoreCase = true) }
                 if (minPrice != null) propiedades = propiedades.filter { it.priceMonth >= minPrice }
                 if (maxPrice != null) propiedades = propiedades.filter { it.priceMonth <= maxPrice }
                 if (rooms != null) propiedades = propiedades.filter { it.rooms >= rooms }
                 if (furnished != null) propiedades = propiedades.filter { it.isFurnished == furnished }
-
-                // Filtro por zona del mapa (bounding box de coordenadas)
                 if (minLat != null && maxLat != null && minLon != null && maxLon != null) {
                     propiedades = propiedades.filter { p ->
                         p.latitude != null && p.longitude != null &&
@@ -55,10 +51,6 @@ fun Route.propertiesRouting() {
             }
         }
 
-        /**
-         * GET /properties/{id}
-         * Ver detalle de una propiedad específica.
-         */
         get("/{id}") {
             val propertyId = call.parameters["id"]?.toLongOrNull()
             if (propertyId == null) {
@@ -66,7 +58,7 @@ fun Route.propertiesRouting() {
                 return@get
             }
             try {
-                val propiedad = PropertiesService.buscarPropiedadPorId(propertyId)
+                val propiedad = PropertiesService.buscarPropiedadCompletaPorId(propertyId)  // ← cambiado
                 if (propiedad != null) {
                     call.respond(HttpStatusCode.OK, propiedad)
                 } else {
@@ -74,6 +66,37 @@ fun Route.propertiesRouting() {
                 }
             } catch (e: Exception) {
                 call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener propiedad"))
+            }
+        }
+        /**
+         * GET /properties/tags
+         * Lista todos los tags disponibles. Sin auth requerida.
+         */
+        get("/tags") {
+            try {
+                val tags = TagsService.listarTags()
+                call.respond(HttpStatusCode.OK, tags)
+            } catch (e: Exception) {
+                call.application.environment.log.error("List Tags Error", e)
+                call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener tags"))
+            }
+        }
+
+        /**
+         * GET /properties/{id}/tags
+         * Ver los tags de una propiedad específica.
+         */
+        get("/{id}/tags") {
+            val propertyId = call.parameters["id"]?.toLongOrNull()
+            if (propertyId == null) {
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID inválido"))
+                return@get
+            }
+            try {
+                val tags = TagsService.getTagsByProperty(propertyId)
+                call.respond(HttpStatusCode.OK, tags)
+            } catch (e: Exception) {
+                call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener tags de la propiedad"))
             }
         }
     }
