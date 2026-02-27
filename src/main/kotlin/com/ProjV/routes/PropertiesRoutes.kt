@@ -11,39 +11,11 @@ fun Route.propertiesRouting() {
 
         /**
          * GET /properties
-         * Lista todas las propiedades disponibles.
-         * Soporta filtros opcionales por query params:
-         * ?city=Valencia&minPrice=300&maxPrice=700&rooms=3
-         * ?minLat=39.4&maxLat=39.6&minLon=-0.5&maxLon=-0.3  ← para el mapa
+         * Lista todas las propiedades con tags e imágenes.
          */
         get {
             try {
-                val city = call.request.queryParameters["city"]
-                val minPrice = call.request.queryParameters["minPrice"]?.toDoubleOrNull()
-                val maxPrice = call.request.queryParameters["maxPrice"]?.toDoubleOrNull()
-                val rooms = call.request.queryParameters["rooms"]?.toIntOrNull()
-                val furnished = call.request.queryParameters["furnished"]?.toBooleanStrictOrNull()
-                val minLat = call.request.queryParameters["minLat"]?.toDoubleOrNull()
-                val maxLat = call.request.queryParameters["maxLat"]?.toDoubleOrNull()
-                val minLon = call.request.queryParameters["minLon"]?.toDoubleOrNull()
-                val maxLon = call.request.queryParameters["maxLon"]?.toDoubleOrNull()
-
-                var propiedades = PropertiesService.listarPropiedadesCompletas()  // ← cambiado
-                    .filter { it.isAvailable }
-
-                if (city != null) propiedades = propiedades.filter { it.city.contains(city, ignoreCase = true) }
-                if (minPrice != null) propiedades = propiedades.filter { it.priceMonth >= minPrice }
-                if (maxPrice != null) propiedades = propiedades.filter { it.priceMonth <= maxPrice }
-                if (rooms != null) propiedades = propiedades.filter { it.rooms >= rooms }
-                if (furnished != null) propiedades = propiedades.filter { it.isFurnished == furnished }
-                if (minLat != null && maxLat != null && minLon != null && maxLon != null) {
-                    propiedades = propiedades.filter { p ->
-                        p.latitude != null && p.longitude != null &&
-                                p.latitude in minLat..maxLat &&
-                                p.longitude in minLon..maxLon
-                    }
-                }
-
+                val propiedades = PropertiesService.listarPropiedadesCompletas()
                 call.respond(HttpStatusCode.OK, propiedades)
             } catch (e: Exception) {
                 call.application.environment.log.error("List Properties Error", e)
@@ -51,6 +23,10 @@ fun Route.propertiesRouting() {
             }
         }
 
+        /**
+         * GET /properties/{id}
+         * Detalle de una propiedad con tags e imágenes.
+         */
         get("/{id}") {
             val propertyId = call.parameters["id"]?.toLongOrNull()
             if (propertyId == null) {
@@ -58,7 +34,7 @@ fun Route.propertiesRouting() {
                 return@get
             }
             try {
-                val propiedad = PropertiesService.buscarPropiedadCompletaPorId(propertyId)  // ← cambiado
+                val propiedad = PropertiesService.buscarPropiedadCompletaPorId(propertyId)
                 if (propiedad != null) {
                     call.respond(HttpStatusCode.OK, propiedad)
                 } else {
@@ -68,6 +44,7 @@ fun Route.propertiesRouting() {
                 call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener propiedad"))
             }
         }
+
         /**
          * GET /properties/tags
          * Lista todos los tags disponibles. Sin auth requerida.
