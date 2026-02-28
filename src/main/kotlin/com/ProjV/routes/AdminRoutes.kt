@@ -357,9 +357,7 @@ fun Route.adminRouting() {
                     val id = TagsService.registrarTag(newTag)
 
                     if (id > 0) {
-                        // SOLUCIÓN 500: Asegurar serialización de tipos (Long)
-                        val response = mapOf<String, Any>("message" to "Tag creado", "id" to id)
-                        call.respond(HttpStatusCode.Created, response)
+                        call.respond(HttpStatusCode.Created, CreateTagResponse("Tag creado", id))
                     } else {
                         call.respond(HttpStatusCode.Conflict, mapOf("error" to "El tag ya existe"))
                     }
@@ -491,3 +489,5 @@ private fun UsersDTO.toAdminResponse(): AdminUserResponse {
 data class TagRequest(
     val name: String
 )
+@Serializable
+data class CreateTagResponse(val message: String, val id: Long)

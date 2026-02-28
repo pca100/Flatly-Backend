@@ -30,10 +30,9 @@ object TagsService {
      * Aquí podríamos verificar si la id ya existe antes de insertar.
      */
     fun registrarTag(tag: TagsDTO): Long {
-        // Ejemplo de regla de negocio: Comprobar si la id ya está en la lista
-        val existe = TagsDAO.getAllTags().any { it.id == tag.id }
+        // Validar por nombre ya que el id siempre llega como 0
+        val existe = TagsDAO.getAllTags().any { it.name.equals(tag.name, ignoreCase = true) }
         if (existe) return -1
-
         return TagsDAO.insertTag(tag)
     }
 
