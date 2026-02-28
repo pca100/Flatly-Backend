@@ -352,10 +352,12 @@ fun Route.adminRouting() {
                         return@post
                     }
 
+                    // Definimos el DTO con ID 0 ya que es AUTO_INCREMENT en SQL
                     val newTag = TagsDTO(id = 0, name = req.name.trim())
                     val id = TagsService.registrarTag(newTag)
 
                     if (id > 0) {
+                        // SOLUCIÓN 500: Asegurar serialización de tipos (Long)
                         val response = mapOf<String, Any>("message" to "Tag creado", "id" to id)
                         call.respond(HttpStatusCode.Created, response)
                     } else {
