@@ -356,7 +356,8 @@ fun Route.adminRouting() {
                     val id = TagsService.registrarTag(newTag)
 
                     if (id > 0) {
-                        call.respond(HttpStatusCode.Created, mapOf("message" to "Tag creado", "id" to id))
+                        val response = mapOf<String, Any>("message" to "Tag creado", "id" to id)
+                        call.respond(HttpStatusCode.Created, response)
                     } else {
                         call.respond(HttpStatusCode.Conflict, mapOf("error" to "El tag ya existe"))
                     }
