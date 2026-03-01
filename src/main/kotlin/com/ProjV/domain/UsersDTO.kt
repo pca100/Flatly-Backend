@@ -1,5 +1,6 @@
 package com.ProjV.domain
 
+import com.ProjV.data.BillType
 import com.ProjV.data.Role
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
@@ -16,4 +17,20 @@ data class UsersDTO(
 
     val phone: String? = null,
     val avatarUrl: String? = null
+)
+
+@Serializable
+data class CreateBillRequest(
+    val type: BillType,
+    val amountTotal: Double,
+    val periodYear: Int,
+    val periodMonth: Int,
+    val dueDate: String,        // "2026-03-31"
+    val splits: List<SplitRequest>
+)
+
+@Serializable
+data class SplitRequest(
+    val userId: Long,
+    val amount: Double
 )

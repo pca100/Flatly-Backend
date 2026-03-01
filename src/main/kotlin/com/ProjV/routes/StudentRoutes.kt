@@ -2,7 +2,9 @@ package com.ProjV.routes
 
 import com.ProjV.data.BillSplitsDAO
 import com.ProjV.data.HouseholdMemberDAO
+import com.ProjV.domain.BillSplitDTO
 import com.ProjV.domain.BillsDTO
+import com.ProjV.domain.CreateBillRequest
 import com.ProjV.plugins.requireStudentRole
 import com.ProjV.services.BillsService
 import com.ProjV.services.HouseholdService
@@ -131,6 +133,62 @@ fun Route.studentRouting() {
             // ========================================
             // EXPENSES MANAGEMENT
             // ========================================
+            /**
+             * POST /students/households/bills
+             * Crea un nuevo gasto en el hogar del estudiante autenticado.
+             * El estudiante debe ser miembro de un hogar.
+             */
+            post("/households/bills") {
+                val session = call.requireStudentRole() ?: return@post
+
+                // Verificar que el estudiante pertenece a un hogar
+                val householdIds = HouseholdMemberDAO.getHouseholdsByUser(session.id!!)
+                val householdId = householdIds.firstOrNull()
+
+                if (householdId == null) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to "No perteneces a ningún hogar"))
+                    return@post
+                }
+
+                val req = call.receive<CreateBillRequest>()
+
+                // Validar que el importe total coincide con la suma de splits
+                val splitsTotal = req.splits.sumOf { it.amount }
+                if (Math.abs(splitsTotal - req.amountTotal) > 0.01) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        mapOf("error" to "La suma de los repartos (${splitsTotal}) no coincide con el importe total (${req.amountTotal})")
+                    )
+                    return@post
+                }
+
+                try {
+                    val newBill = BillsDTO(
+                        id = 0,
+                        household_id = householdId,
+                        type = req.type,
+                        amount_total = req.amountTotal,
+                        period_year = req.periodYear,
+                        period_month = req.periodMonth,
+                        due_date = java.time.LocalDate.parse(req.dueDate),
+                        created_by = session.id!!,
+                        created_at = java.time.LocalDateTime.now()
+                    )
+
+                    val splits = req.splits.map { BillSplitDTO(billId = 0, userId = it.userId, amount = it.amount) }
+
+                    val billId = BillsService.createBillWithSplits(newBill, splits)
+
+                    call.respond(
+                        HttpStatusCode.Created,
+                        mapOf("message" to "Gasto creado exitosamente", "billId" to billId)
+                    )
+
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Create Bill Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear el gasto"))
+                }
+            }
 
             /**
              * GET /students/expenses
