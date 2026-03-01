@@ -106,5 +106,39 @@ object PropertiesService {
         return if (usuario != null && usuario.password_hash == pass) usuario else null
     }
 
+    fun addPropiedadCompleta(
+        propiedad: PropertiesDTO,
+        tagIds: List<Long> = emptyList(),
+        imageUrls: List<String> = emptyList()
+    ): Long {
+        val existe = PropertiesDAO.getPropertyByCoordinates(
+            lat = propiedad.latitude ?: 0.0,
+            lon = propiedad.longitude ?: 0.0
+        ) != null
+        if (existe) return -1
+
+        val propertyId = PropertiesDAO.insertProperty(propiedad)
+
+        // Insertar tags
+        tagIds.forEach { tagId ->
+            runCatching { PropertyTagsDAO.addTagToProperty(propertyId, tagId) }
+        }
+
+        // Insertar imágenes
+        imageUrls.forEachIndexed { index, url ->
+            val image = PropertyImageDTO(
+                id = 0,
+                propertyId = propertyId,
+                url = url,
+                orderIndex = index,
+                isMain = index == 0,  // la primera imagen es la principal
+                createdAt = LocalDateTime.now()
+            )
+            PropertyImagesDAO.addImage(image)
+        }
+
+        return propertyId
+    }
+
 
 }

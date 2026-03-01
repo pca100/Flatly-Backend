@@ -51,22 +51,24 @@ fun Route.ownerRouting() {
                 )
 
                 try {
-                    val resultId = PropertiesService.addPropiedad(newProperty)
+                    val resultId = PropertiesService.addPropiedadCompleta(
+                        propiedad = newProperty,
+                        tagIds = req.tagIds,
+                        imageUrls = req.imageUrls
+                    )
 
                     if (resultId > 0) {
-                        call.respond(
-                            HttpStatusCode.Created,
-                            CreatePropertyResponse("Propiedad creada exitosamente", resultId)
-                        )
+                        val created = PropertiesService.buscarPropiedadCompletaPorId(resultId)
+                        call.respond(HttpStatusCode.Created, created!!)
                     } else {
                         call.respond(
                             HttpStatusCode.Conflict,
-                            mapOf("error" to "Error al crear propiedad (puede que ya exista)")
+                            mapOf("error" to "Ya existe una propiedad en esas coordenadas")
                         )
                     }
                 } catch (e: Exception) {
                     call.application.environment.log.error("Create Property Error: ${e.message}", e)
-                    e.printStackTrace()  // añade esto temporalmente
+                    e.printStackTrace()
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear propiedad: ${e.message}"))
                 }
             }
@@ -345,22 +347,6 @@ fun Route.ownerRouting() {
 // DTOs & EXTENSIONS
 // ========================================
 
-@Serializable
-data class CreatePropertyRequest(
-    val title: String,
-    val description: String?,
-    val priceMonth: Double,
-    val city: String,
-    val zone: String,
-    val rooms: Int,
-    val expensesIncluded: Boolean,
-    val latitude: Double?,
-    val longitude: Double?,
-    val address: String?,
-    val bathrooms: Int = 1,
-    val squareMeters: Int?,
-    val isFurnished: Boolean = false
-)
 
 @Serializable
 data class CreateHouseholdRequest(
@@ -414,3 +400,23 @@ data class CreatePropertyResponse(val message: String, val id: Long)
 
 @Serializable
 data class CreateHouseholdResponse(val message: String, val id: Long)
+
+
+@Serializable
+data class CreatePropertyRequest(
+    val title: String,
+    val description: String?,
+    val priceMonth: Double,
+    val city: String,
+    val zone: String,
+    val rooms: Int,
+    val expensesIncluded: Boolean,
+    val latitude: Double?,
+    val longitude: Double?,
+    val address: String?,
+    val bathrooms: Int = 1,
+    val squareMeters: Int?,
+    val isFurnished: Boolean = false,
+    val tagIds: List<Long> = emptyList(),       // IDs de tags existentes
+    val imageUrls: List<String> = emptyList()   // URLs de imágenes
+)
