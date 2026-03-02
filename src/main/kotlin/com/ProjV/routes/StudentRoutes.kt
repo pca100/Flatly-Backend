@@ -316,6 +316,39 @@ fun Route.studentRouting() {
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener las facturas"))
                 }
             }
+            /**
+             * GET /students/households/me/members
+             * Obtiene los miembros del hogar al que pertenece el estudiante autenticado.
+             */
+            get("/households/me/members") {
+                val session = call.requireStudentRole() ?: return@get
+
+                try {
+                    val householdIds = HouseholdMemberDAO.getHouseholdsByUser(session.id!!)
+                    val householdId = householdIds.firstOrNull()
+
+                    if (householdId == null) {
+                        call.respond(HttpStatusCode.NotFound, mapOf("error" to "No perteneces a ningún hogar"))
+                        return@get
+                    }
+
+                    val members = HouseholdMemberDAO.getMembersByHousehold(householdId)
+
+                    call.respond(
+                        HttpStatusCode.OK,
+                        members.map {
+                            SimpleMemberInfo(
+                                id = it.id ?: 0,
+                                name = it.name,
+                                email = it.email
+                            )
+                        }
+                    )
+                } catch (e: Exception) {
+                    call.application.environment.log.error("Get Household Members Error", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener los miembros del hogar"))
+                }
+            }
         }
     }
 }
