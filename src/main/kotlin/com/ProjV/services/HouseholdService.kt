@@ -73,4 +73,9 @@ object HouseholdService {
     fun getMembers(householdId: Long) = HouseholdMemberDAO.getMembersByHousehold(householdId)
 
     fun getUserHouseholds(userId: Long) = HouseholdMemberDAO.getHouseholdsByUser(userId)
+
+    fun buscarHogarPorPropiedad(propertyId: Long): HouseholdsDTO? {
+        return HouseholdDAO.getHouseholdByPropertyId(propertyId)
+    }
 }
+

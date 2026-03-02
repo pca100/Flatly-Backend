@@ -1,5 +1,6 @@
 package com.ProjV.routes
 
+import com.ProjV.services.HouseholdService
 import com.ProjV.services.PropertiesService
 import com.ProjV.services.TagsService
 import io.ktor.http.*
@@ -76,5 +77,28 @@ fun Route.propertiesRouting() {
                 call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener tags de la propiedad"))
             }
         }
+
+        /**
+         * GET /properties/{id}/household
+         * Obtiene el hogar vinculado a una propiedad. Sin auth requerida.
+         */
+        get("/{id}/household") {
+            val propertyId = call.parameters["id"]?.toLongOrNull()
+            if (propertyId == null) {
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "ID inválido"))
+                return@get
+            }
+            try {
+                val household = HouseholdService.buscarHogarPorPropiedad(propertyId)
+                if (household != null) {
+                    call.respond(HttpStatusCode.OK, household)
+                } else {
+                    call.respond(HttpStatusCode.NotFound, mapOf("error" to "Esta propiedad no tiene un hogar vinculado"))
+                }
+            } catch (e: Exception) {
+                call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al obtener el hogar"))
+            }
+        }
+
     }
 }

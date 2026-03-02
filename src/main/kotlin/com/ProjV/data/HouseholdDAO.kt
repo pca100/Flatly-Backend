@@ -109,4 +109,16 @@ object HouseholdDAO {
             false
         }
     }
+
+    /**
+     * Retrieves a household linked to a specific property
+     *
+     * @param propertyId The ID of the property
+     * @return The HouseholdsDTO if found, null otherwise
+     */
+    fun getHouseholdByPropertyId(propertyId: Long): HouseholdsDTO? = transaction {
+        Households.selectAll().where { Households.property_id eq propertyId }
+            .map { it.toHouseholdDTO() }
+            .singleOrNull()
+    }
 }
