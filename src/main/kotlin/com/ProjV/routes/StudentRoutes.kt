@@ -176,13 +176,10 @@ fun Route.studentRouting() {
                     )
 
                     val splits = req.splits.map { BillSplitDTO(billId = 0, userId = it.userId, amount = it.amount) }
-
                     val billId = BillsService.createBillWithSplits(newBill, splits)
 
-                    call.respond(
-                        HttpStatusCode.Created,
-                        mapOf("message" to "Gasto creado exitosamente", "billId" to billId)
-                    )
+                    // ✅ CAMBIA ESTA LÍNEA
+                    call.respond(HttpStatusCode.Created, CreateBillResponse("Gasto creado exitosamente", billId))
 
                 } catch (e: Exception) {
                     call.application.environment.log.error("Create Bill Error", e)
@@ -365,4 +362,10 @@ data class ExpenseSummaryResponse(
     val totalDebt: Double,
     val pendingBills: Int,
     val thisMonthTotal: Double
+)
+
+@Serializable
+data class CreateBillResponse(
+    val message: String,
+    val billId: Long
 )
