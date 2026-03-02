@@ -31,7 +31,7 @@
 
 **Flatly** es una aplicación diseñada para facilitar la convivencia, la búsqueda de piso y el control de gastos compartidos entre estudiantes y propietarios. El sistema se divide en dos módulos funcionales principales:
 
-**Módulo de búsqueda de pisos:** Permite a los estudiantes explorar, filtrar y guardar propiedades públicadas por propietarios registrados. Los propietarios pueden públicar sus viviendas, adjuntar imágenes, etiquetarlas con características y gestiónar su disponibilidad.
+**Módulo de búsqueda de pisos:** Permite a los estudiantes explorar, filtrar y guardar propiedades publicadas por propietarios registrados. Los propietarios pueden publicar sus viviendas, adjuntar imágenes, etiquetarlas con características y gestionar su disponibilidad.
 
 **Módulo de gestión de gastos:** Permite a los miembros de un hogar compartido registrar y dividir los gastos del piso (alquiler, luz, agua, internet, etc.), consultar estadísticas de consumo y recibir recordatorios de vencimiento.
 
@@ -43,7 +43,7 @@ Este repositorio contiene exclusivamente el backend de la aplicación, desarroll
 
 | Nombre |
 |---|
-| Saúl Perez |
+| Saúl Pérez |
 | Pablo Conejos |
 | Alejandro Bono |
 | Paula Benlloch |
@@ -68,9 +68,9 @@ Un esquema bien diseñado garantiza la **integridad referencial** (ninguna fila 
 
 ### Arquitectura API REST y Ktor
 
-Una API REST expone recursos a traves del protocolo HTTP utilizando sus metodos semánticos: `GET` para lectura, `POST` para creación, `PUT`/`PATCH` para actualización y `DELETE` para eliminación. Las respuestas se codifican en JSON, lo que permite el consumo desde cualquier plataforma cliente.
+Una API REST expone recursos a través del protocolo HTTP utilizando sus métodos semánticos: `GET` para lectura, `POST` para creación, `PUT`/`PATCH` para actualización y `DELETE` para eliminación. Las respuestas se codifican en JSON, lo que permite el consumo desde cualquier plataforma cliente.
 
-**Ktor** es un framework asíncrono para servidores HTTP escrito en Kotlin y basado en corrutinas. La asincronía es clave en servidores modernos: permite atender miles de peticiónes concurrentes sin bloquear hilos del sistema operativo, lo que reduce el consumo de recursos y mejora la escalabilidad.
+**Ktor** es un framework asíncrono para servidores HTTP escrito en Kotlin y basado en corrutinas. La asincronía es clave en servidores modernos: permite atender miles de peticiones concurrentes sin bloquear hilos del sistema operativo, lo que reduce el consumo de recursos y mejora la escalabilidad.
 
 El patrón de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al contexto backend: el Modelo son las tablas Exposed y los DTOs, la Vista es la representación JSON de los recursos, y el Controlador son las rutas Ktor que coordinan la lógica de negocio.
 
@@ -94,8 +94,8 @@ El patrón de diseño aplicado es **MVC** (Modelo-Vista-Controlador) adaptado al
 
 ### Frontend (repositorio separado)
 
-- **Framework:** Angular / TypeScript
-- **Plataformás:** Web y Móvil
+- **Framework:** Flutter / Dart
+- **Plataformas:** Web y Móvil (Android / iOS)
 
 ### Dependencias principales (`build.gradle.kts`)
 
@@ -140,7 +140,7 @@ java -jar build/libs/flatly-backend-all.jar
 
 ### Arquitectura Modular por Capas
 
-El código esta organizado en cuatro capas bien diferenciadas:
+El código está organizado en cuatro capas bien diferenciadas:
 
 ```
 src/
@@ -153,14 +153,14 @@ src/
 └── routes/             # Controladores: definicion de endpoints Ktor
 ```
 
-- **Capa de Datos (DAO):** Toda interaccion con la base de datos pasa por Exposed. Ninguna ruta accede directamente a la BD.
+- **Capa de Datos (DAO):** Toda interacción con la base de datos pasa por Exposed. Ninguna ruta accede directamente a la BD.
 - **Capa de Dominio (DTO):** Clases de datos serializables que definen la estructura de los JSON de entrada y salida.
-- **Capa de Servicio:** Contiene la lógica de negocio (validaciones de rol, calculos de reparto, reglas de acceso).
+- **Capa de Servicio:** Contiene la lógica de negocio (validaciones de rol, cálculos de reparto, reglas de acceso).
 - **Controladores (Routes):** Definen los endpoints y delegan la lógica al servicio correspondiente.
 
 ### Entorno Docker
 
-El despliegue local se gestióna mediante dos contenedores coordinados con Docker Compose:
+El despliegue local se gestiona mediante dos contenedores coordinados con Docker Compose:
 
 | Contenedor | Imagen | Puerto | Descripción |
 |---|---|---|---|
@@ -184,30 +184,106 @@ El despliegue local se gestióna mediante dos contenedores coordinados con Docke
 └─────────────────────────────────────────────────────────────┘
           │
           ▼
-    App Cliente (Flutter)
+    App Cliente (Flutter / Dart)
     via Radmin VPN (desarrollo) / AWS RDS (produccion)
 ```
 
 ### Conexión mediante Radmin VPN
 
-Para las pruebas de integración con el cliente Angular, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciónes complejas ni despliegues en la nube durante el desarrollo.
+Para las pruebas de integración con el cliente Flutter, se utiliza Radmin VPN. El contenedor del backend es accesible mediante la IP asignada por la VPN, permitiendo que dispositivos externos en la misma red virtual consuman la API sin necesidad de configuraciones complejas ni despliegues en la nube durante el desarrollo.
 
 ---
 
 ## Modelo de Datos
 
+### Modelo Conceptual — Diagrama Entidad-Relación
+
+El siguiente modelo conceptual describe las entidades del sistema con nombres en español. Las relaciones se representan con notación crow's foot.
+
+> **Nota:** Los nombres de entidades y atributos del modelo conceptual se corresponden con los nombres de tablas y columnas del script SQL según la siguiente equivalencia:
+
+| Entidad (ERD) | Tabla SQL | Atributo (ERD) | Columna SQL |
+|---|---|---|---|
+| Usuario | `users` | id_usuario | `id` |
+| Usuario | `users` | rol | `role` |
+| Usuario | `users` | nombre | `name` |
+| Usuario | `users` | fecha_creacion | `created_at` |
+| Piso | `properties` | id_piso | `id` |
+| Piso | `properties` | id_propietario | `owner_id` |
+| Piso | `properties` | precio_mensual | `price_month` |
+| Piso | `properties` | gastos_incluidos | `expenses_included` |
+| Piso | `properties` | fecha_creacion | `created_at` |
+| Etiqueta | `tags` | id_etiqueta | `id` |
+| Piso_Etiqueta | `property_tags` | id_piso | `property_id` |
+| Piso_Etiqueta | `property_tags` | id_etiqueta | `tag_id` |
+| ImagenPiso | `property_images` | id_imagen | `id` |
+| ImagenPiso | `property_images` | id_piso | `property_id` |
+| ImagenPiso | `property_images` | es_principal | `is_main` |
+| ImagenPiso | `property_images` | orden | `order_index` |
+| Favorito | `favorites` | id_usuario | `user_id` |
+| Favorito | `favorites` | id_piso | `property_id` |
+| Favorito | `favorites` | fecha_guardado | `created_at` |
+| Hogar | `households` | id_hogar | `id` |
+| Hogar | `households` | creado_por | `created_by` |
+| Hogar | `households` | id_piso | `property_id` |
+| Hogar | `households` | fecha_creacion | `created_at` |
+| Hogar_Miembro | `household_members` | id_hogar | `household_id` |
+| Hogar_Miembro | `household_members` | id_usuario | `user_id` |
+| Gasto | `bills` | id_gasto | `id` |
+| Gasto | `bills` | id_hogar | `household_id` |
+| Gasto | `bills` | tipo | `type` |
+| Gasto | `bills` | importe_total | `amount_total` |
+| Gasto | `bills` | anio | `period_year` |
+| Gasto | `bills` | mes | `period_month` |
+| Gasto | `bills` | fecha_vencimiento | `due_date` |
+| Gasto | `bills` | creado_por | `created_by` |
+| Gasto_Reparto | `bill_splits` | id_gasto | `bill_id` |
+| Gasto_Reparto | `bill_splits` | id_usuario | `user_id` |
+| Gasto_Reparto | `bill_splits` | importe | `amount` |
+
+**Entidades del modelo conceptual:**
+
+```
+Usuario (id_usuario PK, rol, nombre, email, password, fecha_creacion, telefono, avatar_url)
+Piso (id_piso PK, id_propietario FK→Usuario, titulo, descripcion, precio_mensual, ciudad,
+      zona, habitaciones, gastos_incluidos, fecha_creacion, latitud, longitud, direccion,
+      disponible, banos, metros_cuadrados, amueblado)
+Etiqueta (id_etiqueta PK, nombre)
+Piso_Etiqueta (id_piso PK FK→Piso, id_etiqueta PK FK→Etiqueta)
+ImagenPiso (id_imagen PK, id_piso FK→Piso, url, orden, es_principal, fecha_creacion)
+Favorito (id_usuario PK FK→Usuario, id_piso PK FK→Piso, fecha_guardado)
+Hogar (id_hogar PK, nombre, creado_por FK→Usuario, id_piso FK→Piso OPCIONAL, fecha_creacion)
+Hogar_Miembro (id_hogar PK FK→Hogar, id_usuario PK FK→Usuario)
+Gasto (id_gasto PK, id_hogar FK→Hogar, tipo, importe_total, anio, mes,
+       fecha_vencimiento, creado_por FK→Usuario, fecha_creacion, estado)
+Gasto_Reparto (id_gasto PK FK→Gasto, id_usuario PK FK→Usuario, importe)
+```
+
+**Relaciones:**
+
+- `Usuario` (PROPIETARIO) **1:N** `Piso`
+- `Piso` **N:M** `Etiqueta` mediante `Piso_Etiqueta`
+- `Piso` **1:N** `ImagenPiso`
+- `Usuario` **N:M** `Piso` mediante `Favorito`
+- `Piso` **1:0..1** `Hogar`
+- `Hogar` **N:M** `Usuario` mediante `Hogar_Miembro`
+- `Hogar` **1:N** `Gasto`
+- `Gasto` **N:M** `Usuario` mediante `Gasto_Reparto`
+
+---
+
 ### Esquema Relacional
 
-El modelo cuenta con 10 tablas que cubren las dos areas funcionales de la aplicación: búsqueda de pisos y gestión de gastos compartidos.
+El modelo cuenta con 10 tablas que cubren las dos áreas funcionales de la aplicación: búsqueda de pisos y gestión de gastos compartidos.
 
 | Tabla | Descripción | Relaciones |
 |---|---|---|
 | `users` | Usuarios del sistema (estudiantes, propietarios, admins) | Origen de la mayoría de relaciones |
-| `properties` | Pisos públicados por propietarios | N:1 con `users` |
+| `properties` | Pisos publicados por propietarios | N:1 con `users` |
 | `tags` | Etiquetas descriptivas (ascensor, terraza...) | N:M con `properties` via `property_tags` |
 | `property_tags` | Tabla intermedia piso-etiqueta | FK a `properties` y `tags` |
-| `favorites` | Pisos guardados por estudiantes | N:M entre `users` y `properties` |
 | `property_images` | Imágenes asociadas a cada piso | N:1 con `properties` |
+| `favorites` | Pisos guardados por estudiantes | N:M entre `users` y `properties` |
 | `households` | Grupos de convivencia compartida | FK a `users` y opcionalmente a `properties` |
 | `household_members` | Miembros de cada hogar | N:M entre `households` y `users` |
 | `bills` | Gastos registrados en un hogar | N:1 con `households` |
@@ -253,18 +329,18 @@ CREATE TABLE properties (
   latitude          DECIMAL(10,8) NULL,
   longitude         DECIMAL(11,8) NULL,
   address           VARCHAR(255) NULL,
-  is_available      BOOLEAN NOT NULL DEFAULT TRUE,
+  is_available      BOOLEAN NOT NULL DEFAULT true,
   bathrooms         INT NOT NULL DEFAULT 1,
   square_meters     INT NULL,
-  is_furnished      BOOLEAN NOT NULL DEFAULT FALSE,
+  is_furnished      BOOLEAN NOT NULL DEFAULT false,
   CONSTRAINT fk_properties_owner
     FOREIGN KEY (owner_id) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_properties_city_zone_price ON properties (city, zone, price_month);
-CREATE INDEX idx_properties_owner           ON properties (owner_id);
-CREATE INDEX idx_properties_location        ON properties (latitude, longitude);
+CREATE INDEX idx_properties_owner ON properties (owner_id);
+CREATE INDEX idx_properties_location ON properties (latitude, longitude);
 
 -- 3) TAGS
 CREATE TABLE tags (
@@ -303,13 +379,13 @@ CREATE TABLE favorites (
 
 CREATE INDEX idx_favorites_property ON favorites (property_id);
 
--- 5b) PROPERTY_IMAGES
+-- 5b) PROPERTY_IMAGES (fotos del piso)
 CREATE TABLE property_images (
   id          BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   property_id BIGINT UNSIGNED NOT NULL,
   url         VARCHAR(255) NOT NULL,
   order_index INT NOT NULL DEFAULT 0,
-  is_main     BOOLEAN NOT NULL DEFAULT FALSE,
+  is_main     BOOLEAN NOT NULL DEFAULT false,
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_property_images_property
     FOREIGN KEY (property_id) REFERENCES properties(id)
@@ -334,7 +410,7 @@ CREATE TABLE households (
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_households_created_by ON households (created_by);
-CREATE INDEX idx_households_property   ON households (property_id);
+CREATE INDEX idx_households_property ON households (property_id);
 
 -- 7) HOUSEHOLD_MEMBERS
 CREATE TABLE household_members (
@@ -430,7 +506,7 @@ docker-compose up --build -d
 
 El script `init.sql` se ejecuta automáticamente al crear el contenedor de MySQL por primera vez.
 
-**4. Verificar que los servicios estan activos:**
+**4. Verificar que los servicios están activos:**
 
 ```bash
 docker-compose ps
@@ -494,7 +570,7 @@ docker-compose up -d --build
 
 ## Documentación de la API
 
-Todas las rutas protegidas requieren una sesión activa mediante Cookie (`USER_SESSION`). Las rutas públicas se indican explicitamente.
+Todas las rutas protegidas requieren una sesión activa mediante Cookie (`USER_SESSION`). Las rutas públicas se indican explícitamente.
 
 La base URL en desarrollo local es `http://localhost:8080`.
 
@@ -506,8 +582,8 @@ La base URL en desarrollo local es `http://localhost:8080`.
 |---|---|---|---|
 | POST | `/users/auth/register` | Registro de nuevo usuario | No |
 | POST | `/users/auth/login` | Inicio de sesión | No |
-| POST | `/users/auth/logout` | Cierre de sesión | Si |
-| GET | `/users/auth/me` | Datos del usuario autenticado | Si |
+| POST | `/users/auth/logout` | Cierre de sesión | Sí |
+| GET | `/users/auth/me` | Datos del usuario autenticado | Sí |
 
 #### POST `/users/auth/register`
 
@@ -564,12 +640,12 @@ La cookie `USER_SESSION` se establece automáticamente en la respuesta.
 |---|---|---|---|
 | GET | `/properties` | Listar propiedades con filtros opcionales | No |
 | GET | `/properties/{id}` | Ver detalle de una propiedad | No |
-| POST | `/properties` | Publicar nueva propiedad | Si (OWNER) |
-| PUT | `/properties/{id}` | Actualizar propiedad propia | Si (OWNER) |
-| DELETE | `/properties/{id}` | Eliminar propiedad propia | Si (OWNER) |
-| POST | `/properties/{id}/images` | Subir imagen a una propiedad | Si (OWNER) |
+| POST | `/properties` | Publicar nueva propiedad | Sí (OWNER) |
+| PUT | `/properties/{id}` | Actualizar propiedad propia | Sí (OWNER) |
+| DELETE | `/properties/{id}` | Eliminar propiedad propia | Sí (OWNER) |
+| POST | `/properties/{id}/images` | Subir imagen a una propiedad | Sí (OWNER) |
 | GET | `/properties/{id}/tags` | Ver etiquetas de una propiedad | No |
-| POST | `/properties/{id}/tags` | Añadir etiquetas a una propiedad | Si (OWNER) |
+| POST | `/properties/{id}/tags` | Añadir etiquetas a una propiedad | Sí (OWNER) |
 
 #### GET `/properties`
 
@@ -642,9 +718,9 @@ La cookie `USER_SESSION` se establece automáticamente en la respuesta.
 
 | Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
-| GET | `/users/me/favorites` | Listar pisos guardados | Si (STUDENT) |
-| POST | `/users/me/favorites/{propertyId}` | Guardar un piso | Si (STUDENT) |
-| DELETE | `/users/me/favorites/{propertyId}` | Eliminar un favorito | Si (STUDENT) |
+| GET | `/users/me/favorites` | Listar pisos guardados | Sí (STUDENT) |
+| POST | `/users/me/favorites/{propertyId}` | Guardar un piso | Sí (STUDENT) |
+| DELETE | `/users/me/favorites/{propertyId}` | Eliminar un favorito | Sí (STUDENT) |
 
 ---
 
@@ -652,14 +728,14 @@ La cookie `USER_SESSION` se establece automáticamente en la respuesta.
 
 | Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
-| GET | `/households` | Listar hogares del usuario autenticado | Si |
-| GET | `/households/{id}` | Ver detalle de un hogar | Si (miembro) |
-| POST | `/households` | Crear nuevo hogar | Si |
-| PUT | `/households/{id}` | Actualizar hogar | Si (creador) |
-| DELETE | `/households/{id}` | Eliminar hogar | Si (creador) |
-| POST | `/households/{id}/join` | Unirse a un hogar | Si |
-| DELETE | `/households/{id}/leave` | Abandonar un hogar | Si (miembro) |
-| GET | `/households/{id}/members` | Ver miembros del hogar | Si (miembro) |
+| GET | `/households` | Listar hogares del usuario autenticado | Sí |
+| GET | `/households/{id}` | Ver detalle de un hogar | Sí (miembro) |
+| POST | `/households` | Crear nuevo hogar | Sí |
+| PUT | `/households/{id}` | Actualizar hogar | Sí (creador) |
+| DELETE | `/households/{id}` | Eliminar hogar | Sí (creador) |
+| POST | `/households/{id}/join` | Unirse a un hogar | Sí |
+| DELETE | `/households/{id}/leave` | Abandonar un hogar | Sí (miembro) |
+| GET | `/households/{id}/members` | Ver miembros del hogar | Sí (miembro) |
 
 #### POST `/households`
 
@@ -688,11 +764,11 @@ La cookie `USER_SESSION` se establece automáticamente en la respuesta.
 
 | Método | Ruta | Descripción | Auth requerida |
 |---|---|---|---|
-| GET | `/households/{id}/bills` | Listar gastos del hogar | Si (miembro) |
-| POST | `/households/{id}/bills` | Registrar nuevo gasto | Si (miembro) |
-| PUT | `/households/{id}/bills/{billId}` | Actualizar un gasto | Si (creador) |
-| DELETE | `/households/{id}/bills/{billId}` | Eliminar un gasto | Si (creador) |
-| GET | `/households/{id}/bills/stats` | Estadísticas de gastos | Si (miembro) |
+| GET | `/households/{id}/bills` | Listar gastos del hogar | Sí (miembro) |
+| POST | `/households/{id}/bills` | Registrar nuevo gasto | Sí (miembro) |
+| PUT | `/households/{id}/bills/{billId}` | Actualizar un gasto | Sí (creador) |
+| DELETE | `/households/{id}/bills/{billId}` | Eliminar un gasto | Sí (creador) |
+| GET | `/households/{id}/bills/stats` | Estadísticas de gastos | Sí (miembro) |
 
 #### POST `/households/{id}/bills`
 
@@ -795,7 +871,7 @@ La API utiliza los códigos de estado HTTP estándar y una estructura de error u
 |---|---|---|
 | 200 | OK | Petición exitosa con datos en la respuesta |
 | 201 | Created | Recurso creado correctamente |
-| 204 | No Content | Operación éxitosa sin cuerpo de respuesta (DELETE) |
+| 204 | No Content | Operación exitosa sin cuerpo de respuesta (DELETE) |
 | 400 | Bad Request | Cuerpo de la petición inválido o campos faltantes |
 | 401 | Unauthorized | No hay sesión activa |
 | 403 | Forbidden | El usuario no tiene permisos sobre el recurso |
@@ -855,9 +931,9 @@ La API utiliza los códigos de estado HTTP estándar y una estructura de error u
 
 Las contraseñas nunca se almacenan en texto plano. Se utiliza **jBCrypt** con un factor de coste 12, que incluye un salt aleatorio en cada hash generado.
 
-### Gestión de sesiónes con Cookie
+### Gestión de sesiones con Cookie
 
-Se utiliza autenticación basada en sesiónes mediante cookie `HttpOnly`, lo que protege contra ataques XSS ya que el valor de la cookie no es accesible desde JavaScript del lado del cliente.
+Se utiliza autenticación basada en sesiones mediante cookie `HttpOnly`, lo que protege contra ataques XSS ya que el valor de la cookie no es accesible desde JavaScript del lado del cliente.
 
 **Configuración de la sesión:**
 ```kotlin
@@ -901,47 +977,45 @@ call.requireOwnership(resourceOwnerId) ?: return@delete
 
 ### Intercambio de datos JSON
 
-La comúnicación entre el backend Ktor y la app Angular se realiza exclusivamente mediante JSON sobre HTTP. Angular utiliza el módulo `HttpClient` de `@angular/common/http` para realizar las peticiónes. El cliente incluye automáticamente la cabecera `Content-Type: application/json` en todas las peticiónes con cuerpo.
+La comunicación entre el backend Ktor y la app Flutter se realiza exclusivamente mediante JSON sobre HTTP. Flutter utiliza el paquete `http` o `dio` para realizar las peticiones. El cliente incluye automáticamente la cabecera `Content-Type: application/json` en todas las peticiones con cuerpo.
 
-**Ejemplo de petición desde Angular:**
-```typescript
-// src/app/services/data.ts
-login(body: any) {
-  return this.http.post(`${this.url}/users/auth/login`, body);
+**Ejemplo de petición desde Flutter:**
+```dart
+// lib/services/auth_service.dart
+Future<Map<String, dynamic>> login(String email, String password) async {
+  final response = await http.post(
+    Uri.parse('$baseUrl/users/auth/login'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({'email': email, 'password': password}),
+  );
+  if (response.statusCode == 200) {
+    return jsonDecode(response.body);
+  } else {
+    throw Exception('Login fallido: ${response.body}');
+  }
 }
 ```
-```typescript
-// Uso desde un componente (login.ts)
-this.data.login({ email: 'user@mail.com', password: '123456' }).subscribe({
-  next: (res) => console.log('Login OK:', res),
-  error: (err) => console.error('Error:', err)
-});
-```
 
-### Gestión de cookies desde Angular
+### Gestión de cookies desde Flutter
 
-Dado que la autenticación se basa en cookies, el cliente debe reenviar automáticamente la cookie `USER_SESSION` en cada petición posterior al login. En Angular esto se gestióna mediante el interceptor `credentialsInterceptor`, que añade `withCredentials: true` a todas las peticiónes dirigidas al backend.
+Dado que la autenticación se basa en cookies, el cliente debe reenviar automáticamente la cookie `USER_SESSION` en cada petición posterior al login. En Flutter esto se gestiona usando un `CookieJar` del paquete `dio_cookie_manager` o almacenando manualmente la cookie en `SharedPreferences`.
 
-```typescript
-// src/app/services/credentials-interceptor.ts
-const authReq = req.clone({
-  withCredentials: true
-});
-return next(authReq);
-```
+**Ejemplo con dio y cookie_manager:**
+```dart
+import 'package:dio/dio.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 
-Este interceptor está registrado globalmente en `app.config.ts`:
-```typescript
-provideHttpClient(
-  withInterceptors([credentialsInterceptor])
-)
+final dio = Dio(BaseOptions(baseUrl: 'http://<VPN_IP>:8080'));
+final cookieJar = CookieJar();
+dio.interceptors.add(CookieManager(cookieJar));
 ```
 
 ### Requisitos de red para el despliegue
 
 En **desarrollo local**, tanto el servidor como el dispositivo móvil deben estar conectados a la misma red Radmin VPN. La URL base de la API apunta a la IP VPN del equipo que ejecuta el contenedor Docker.
 
-En **producción**, el backend se despliega en un servidor con IP pública y la base de datos se aloja en AWS RDS. La app Angular apunta a la URL pública del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comúnicacion.
+En **producción**, el backend se despliega en un servidor con IP pública y la base de datos se aloja en AWS RDS. La app Flutter apunta a la URL pública del servidor. Se recomienda configurar HTTPS mediante un proxy inverso (Nginx + Certbot) para garantizar el cifrado de la comunicación.
 
 ---
 
@@ -949,12 +1023,12 @@ En **producción**, el backend se despliega en un servidor con IP pública y la 
 
 ### Dificultades encontradas en el mapeo ORM
 
-La principal dificultad fue el manejo de relaciones N:M con Exposed. A diferencia de ORMs como Hibernate, Exposed no gestióna estas relaciones de forma automatica, por lo que fue necesario implementar manualmente las operaciónes de inserción y borrado en las tablas intermedias (`property_tags`, `bill_splits`). También requirio atención la correcta configuración de las transacciones para garantizar la atomicidad en operaciónes que afectan a varias tablas.
+La principal dificultad fue el manejo de relaciones N:M con Exposed. A diferencia de ORMs como Hibernate, Exposed no gestiona estas relaciones de forma automática, por lo que fue necesario implementar manualmente las operaciones de inserción y borrado en las tablas intermedias (`property_tags`, `bill_splits`). También requirió atención la correcta configuración de las transacciones para garantizar la atomicidad en operaciones que afectan a varias tablas.
 
 ### Ventajas de la arquitectura basada en servicios
 
-La separación en capas demostro su valor desde las primeras iteraciones del desarrollo. Modificar la lógica de validacion o de calculo (por ejemplo, cambiar como se calcula el reparto de gastos) no requirio tocar los controladores ni los modelos de datos. Esto facilito también las pruebas, ya que cada capa puede probarse de forma aislada. Ktor y las corrutinas de Kotlin permitieron manejar peticiónes concurrentes de forma eficiente y con un código legible.
+La separación en capas demostró su valor desde las primeras iteraciones del desarrollo. Modificar la lógica de validación o de cálculo (por ejemplo, cambiar cómo se calcula el reparto de gastos) no requirió tocar los controladores ni los modelos de datos. Esto facilitó también las pruebas, ya que cada capa puede probarse de forma aislada. Ktor y las corrutinas de Kotlin permitieron manejar peticiones concurrentes de forma eficiente y con un código legible.
 
 ### Posibles mejoras futuras
 
-Entre las mejoras identificadas destacan: implementar notificaciones push mediante Firebase Cloud Messaging para recordatorios de vencimiento de gastos, añadir un sistema de valoraciones entre propietarios e inquilinos, introducir paginación en los endpoints de listado para mejorar el rendimiento con grandes volúmenes de datos, y migrar la autenticación a JWT para facilitar la integración con plataformás de terceros.
+Entre las mejoras identificadas destacan: implementar notificaciones push mediante Firebase Cloud Messaging para recordatorios de vencimiento de gastos, añadir un sistema de valoraciones entre propietarios e inquilinos, introducir paginación en los endpoints de listado para mejorar el rendimiento con grandes volúmenes de datos, y migrar la autenticación a JWT para facilitar la integración con plataformas de terceros.

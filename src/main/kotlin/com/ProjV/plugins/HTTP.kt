@@ -7,9 +7,7 @@ import io.ktor.http.*
 fun Application.configureHTTP() {
     install(CORS) {
         // Añade explícitamente la IP desde la que se abre el navegador (la de la captura)
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200", schemes = listOf("http"))
-        allowHost("localhost:4200")
+        anyHost()
 
         //allowHost("localhost:8080", schemes = listOf("http", "https"))
         //allowHost("http", schemes = listOf("https"))
