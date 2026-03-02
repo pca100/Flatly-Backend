@@ -1,10 +1,12 @@
 package com.ProjV.routes
 
 import com.ProjV.data.BillSplitsDAO
+import com.ProjV.data.BillType
 import com.ProjV.data.HouseholdMemberDAO
 import com.ProjV.domain.BillSplitDTO
 import com.ProjV.domain.BillsDTO
 import com.ProjV.domain.CreateBillRequest
+import com.ProjV.domain.SplitRequest
 import com.ProjV.plugins.requireStudentRole
 import com.ProjV.services.BillsService
 import com.ProjV.services.HouseholdService
@@ -141,7 +143,6 @@ fun Route.studentRouting() {
             post("/households/bills") {
                 val session = call.requireStudentRole() ?: return@post
 
-                // Verificar que el estudiante pertenece a un hogar
                 val householdIds = HouseholdMemberDAO.getHouseholdsByUser(session.id!!)
                 val householdId = householdIds.firstOrNull()
 
@@ -151,16 +152,6 @@ fun Route.studentRouting() {
                 }
 
                 val req = call.receive<CreateBillRequest>()
-
-                // Validar que el importe total coincide con la suma de splits
-                val splitsTotal = req.splits.sumOf { it.amount }
-                if (Math.abs(splitsTotal - req.amountTotal) > 0.01) {
-                    call.respond(
-                        HttpStatusCode.BadRequest,
-                        mapOf("error" to "La suma de los repartos (${splitsTotal}) no coincide con el importe total (${req.amountTotal})")
-                    )
-                    return@post
-                }
 
                 try {
                     val newBill = BillsDTO(
@@ -175,15 +166,34 @@ fun Route.studentRouting() {
                         created_at = java.time.LocalDateTime.now()
                     )
 
-                    val splits = req.splits.map { BillSplitDTO(billId = 0, userId = it.userId, amount = it.amount) }
-                    val billId = BillsService.createBillWithSplits(newBill, splits)
+                    // Si el frontend envía splits, usarlos. Si no, dividir equitativamente.
+                    val splits = if (req.splits.isNotEmpty()) {
+                        val splitsTotal = req.splits.sumOf { it.amount }
+                        if (Math.abs(splitsTotal - req.amountTotal) > 0.01) {
+                            call.respond(
+                                HttpStatusCode.BadRequest,
+                                mapOf("error" to "La suma de los repartos (${splitsTotal}) no coincide con el importe total (${req.amountTotal})")
+                            )
+                            return@post
+                        }
+                        req.splits.map { BillSplitDTO(billId = 0, userId = it.userId, amount = it.amount) }
+                    } else {
+                        // Auto-dividir entre todos los miembros del hogar
+                        val members = HouseholdMemberDAO.getMembersByHousehold(householdId)
+                        if (members.isEmpty()) {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "El hogar no tiene miembros"))
+                            return@post
+                        }
+                        val amountPerMember = Math.round(req.amountTotal / members.size * 100.0) / 100.0
+                        members.map { BillSplitDTO(billId = 0, userId = it.id!!, amount = amountPerMember) }
+                    }
 
-                    // ✅ CAMBIA ESTA LÍNEA
+                    val billId = BillsService.createBillWithSplits(newBill, splits)
                     call.respond(HttpStatusCode.Created, CreateBillResponse("Gasto creado exitosamente", billId))
 
                 } catch (e: Exception) {
                     call.application.environment.log.error("Create Bill Error", e)
-                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear el gasto"))
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "Error al crear el gasto: ${e.message}"))
                 }
             }
 
@@ -362,6 +372,16 @@ data class ExpenseSummaryResponse(
     val totalDebt: Double,
     val pendingBills: Int,
     val thisMonthTotal: Double
+)
+
+@Serializable
+data class CreateBillRequest(
+    val type: BillType,
+    val amountTotal: Double,
+    val periodYear: Int,
+    val periodMonth: Int,
+    val dueDate: String,
+    val splits: List<SplitRequest> = emptyList()  // ← añadir = emptyList()
 )
 
 @Serializable
