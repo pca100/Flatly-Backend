@@ -3,6 +3,7 @@ package com.ProjV.routes
 import com.ProjV.data.Role
 import com.ProjV.data.UsersDAO
 import com.ProjV.plugins.requireSession
+import com.ProjV.plugins.requireAdminRole
 import com.ProjV.domain.UserSession
 import com.ProjV.domain.UsersDTO
 import com.ProjV.domain.request.UpdateUserRequest
@@ -29,10 +30,10 @@ fun Route.usuarioRouting() {
 
         /**
          * GET /users
-         * Retrieve a list of all users.
-         * Public access (or restrict as needed).
+         * Retrieve a list of all users. Admin only (exposes emails and phones).
          */
-        get {
+        authenticate("auth-session") { get {
+            call.requireAdminRole() ?: return@get
             try {
                 val list = service.listarUsuarios()
                 // Convert list to safe response list
@@ -41,7 +42,7 @@ fun Route.usuarioRouting() {
                 call.application.environment.log.error("Error listing users", e)
                 call.respond(HttpStatusCode.InternalServerError, "Error interno del servidor")
             }
-        }
+        } }
 
         // ========================================
         // AUTHENTICATION ROUTES (No session required)
@@ -104,7 +105,7 @@ fun Route.usuarioRouting() {
                     val request = call.receive<FirebaseTokenRequest>()
                     val verification = FirebaseAuthService.verifyIdToken(request.idToken)
 
-                    if (!verification.valid || verification.user == null) {
+                    if (!verification.valid || verification.user == null || !verification.user.emailVerified) {
                         return@post call.respond(HttpStatusCode.Unauthorized, "Token inválido")
                     }
 

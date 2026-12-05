@@ -3,14 +3,19 @@ package com.ProjV.plugins
 import io.ktor.server.application.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.http.*
+import io.github.cdimascio.dotenv.dotenv
+
+private val env = dotenv { ignoreIfMissing = true }
 
 fun Application.configureHTTP() {
     install(CORS) {
-        // Añade explícitamente la IP desde la que se abre el navegador (la de la captura)
-        anyHost()
-
-        //allowHost("localhost:8080", schemes = listOf("http", "https"))
-        //allowHost("http", schemes = listOf("https"))
+        // Orígenes permitidos separados por comas, p. ej. "http://localhost:4200,https://flatly.ejemplo.com"
+        val origins = (System.getenv("CORS_ORIGINS")?.takeIf { it.isNotBlank() } ?: env["CORS_ORIGINS"]?.takeIf { it.isNotBlank() })
+            ?: "http://localhost:4200,http://localhost,capacitor://localhost"
+        origins.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { origin ->
+            val scheme = origin.substringBefore("://")
+            allowHost(origin.substringAfter("://"), schemes = listOf(scheme))
+        }
 
         allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Get)
